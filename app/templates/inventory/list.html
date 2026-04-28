@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}盘点任务 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}盘点任务{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clipboard-check"></i> 盘点任务列表</span>
+        <div>
+            <a href="{{ url_for('inventory.create') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 新建盘点
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('inventory.list') }}" class="mb-4">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">状态筛选</label>
+                    <select name="status" class="form-select" onchange="this.form.submit()">
+                        <option value="">全部状态</option>
+                        <option value="pending" {% if current_status == 'pending' %}selected{% endif %}>待开始</option>
+                        <option value="in_progress" {% if current_status == 'in_progress' %}selected{% endif %}>进行中</option>
+                        <option value="completed" {% if current_status == 'completed' %}selected{% endif %}>已完成</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">&nbsp;</label>
+                    <div class="d-grid">
+                        <a href="{{ url_for('inventory.list') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-counterclockwise"></i> 重置筛选
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+        
+        {% if pagination.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>任务名称</th>
+                        <th>盘点位置</th>
+                        <th>状态</th>
+                        <th>开始时间</th>
+                        <th>结束时间</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for session in pagination.items %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('inventory.detail', session_id=session.id) }}">
+                                <strong>{{ session.name }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ session.location.name if session.location else '未指定' }}</td>
+                        <td>
+                            <span class="status-badge status-{{ session.status }}">
+                                {% if session.is_pending() %}待开始
+                                {% elif session.is_in_progress() %}进行中
+                                {% elif session.is_completed() %}已完成
+                                {% else %}{{ session.status }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>{{ session.start_time.strftime('%Y-%m-%d %H:%M') if session.start_time else '-' }}</td>
+                        <td>{{ session.end_time.strftime('%Y-%m-%d %H:%M') if session.end_time else '-' }}</td>
+                        <td>{{ session.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="{{ url_for('inventory.detail', session_id=session.id) }}" class="btn btn-sm btn-outline-primary btn-action">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if session.is_pending() %}
+                            <form method="POST" action="{{ url_for('inventory.start', session_id=session.id) }}" style="display: inline;">
+                                <button type="submit" class="btn btn-sm btn-success btn-action">
+                                    <i class="bi bi-play"></i>
+                                </button>
+                            </form>
+                            {% elif session.is_in_progress() %}
+                            <a href="{{ url_for('inventory.scan', session_id=session.id) }}" class="btn btn-sm btn-warning btn-action">
+                                <i class="bi bi-radioactive"></i>
+                            </a>
+                            {% elif session.is_completed() %}
+                            <a href="{{ url_for('inventory.report', session_id=session.id) }}" class="btn btn-sm btn-info btn-action text-white">
+                                <i class="bi bi-file-text"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <nav>
+            <ul class="pagination">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('inventory.list', page=pagination.prev_num, status=current_status) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != pagination.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('inventory.list', page=page_num, status=current_status) }}">
+                                {{ page_num }}
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('inventory.list', page=pagination.next_num, status=current_status) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-clipboard"></i>
+            <h5>暂无盘点任务</h5>
+            <p>您还没有创建任何盘点任务</p>
+            <a href="{{ url_for('inventory.create') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 创建盘点任务
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

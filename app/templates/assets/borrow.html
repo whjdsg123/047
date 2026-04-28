@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}资产借出 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}资产借出{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('assets.list') }}">资产列表</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('assets.detail', asset_id=asset.id) }}">{{ asset.name }}</a></li>
+        <li class="breadcrumb-item active">借出</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-arrow-up-right"></i> 资产借出登记
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('assets.borrow', asset_id=asset.id) }}">
+                    <div class="mb-3">
+                        <label class="form-label">借用人姓名 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="borrower_name" placeholder="请输入借用人姓名" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">所属部门</label>
+                        <input type="text" class="form-control" name="borrower_department" placeholder="请输入所属部门">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">联系方式</label>
+                        <input type="text" class="form-control" name="borrower_contact" placeholder="请输入联系方式">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">预计归还日期</label>
+                        <input type="date" class="form-control" name="expected_return_date">
+                        <div class="form-text">如未填写，将不会设置预期归还时间</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <textarea class="form-control" name="notes" rows="3" placeholder="请输入备注信息（可选）"></textarea>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-warning">
+                            <i class="bi bi-arrow-up-right"></i> 确认借出
+                        </button>
+                        <a href="{{ url_for('assets.detail', asset_id=asset.id) }}" class="btn btn-outline-secondary ms-2">
+                            <i class="bi bi-x-circle"></i> 取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 资产信息
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="text-muted small">资产名称</label>
+                    <p class="mb-0"><strong>{{ asset.name }}</strong></p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">型号</label>
+                    <p class="mb-0">{{ asset.model or '-' }}</p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">序列号</label>
+                    <p class="mb-0">{{ asset.serial_number or '-' }}</p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">当前位置</label>
+                    <p class="mb-0">{{ asset.location.name if asset.location else '未分配' }}</p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">RFID标签</label>
+                    <p class="mb-0">
+                        {% if asset.rfid_tag %}
+                        <span class="badge bg-secondary">{{ asset.rfid_tag.tag_id }}</span>
+                        {% else %}
+                        <span class="text-muted">未绑定</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div>
+                    <label class="text-muted small">当前状态</label>
+                    <p class="mb-0">
+                        <span class="status-badge status-{{ asset.status }}">
+                            {% if asset.is_in_stock() %}在库
+                            {% elif asset.is_borrowed() %}借出
+                            {% else %}{{ asset.status }}
+                            {% endif %}
+                        </span>
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle"></i> 注意事项
+            </div>
+            <div class="card-body">
+                <ul class="mb-0" style="font-size: 0.9rem;">
+                    <li class="mb-2">借出后资产状态将变为"借出"</li>
+                    <li class="mb-2">建议填写预计归还日期以便提醒</li>
+                    <li class="mb-2">借出记录将记入资产生命周期日志</li>
+                    <li>归还时需在资产详情页点击"归还"</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

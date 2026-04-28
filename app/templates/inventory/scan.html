@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}资产扫描 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}资产扫描{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('inventory.list') }}">盘点任务</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('inventory.detail', session_id=session.id) }}">{{ session.name }}</a></li>
+        <li class="breadcrumb-item active">扫描</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-radioactive"></i> RFID扫描
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('inventory.scan', session_id=session.id) }}" id="scanForm">
+                    <div class="mb-3">
+                        <label class="form-label">扫描到的标签ID（每行一个）</label>
+                        <textarea class="form-control" name="scanned_tags" rows="6" 
+                                  placeholder="例如：&#10;E20000172211013218304715&#10;E20000172211013218304716"
+                                  required></textarea>
+                        <div class="form-text">每行输入一个RFID标签ID，可手动输入或从阅读器导入</div>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> 提交扫描结果
+                        </button>
+                        <button type="button" class="btn btn-success" id="mockScanBtn">
+                            <i class="bi bi-play-circle"></i> 模拟扫描
+                        </button>
+                    </div>
+                </form>
+                
+                <hr>
+                
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-info-circle"></i> 扫描说明</h6>
+                    <ul class="mb-0" style="font-size: 0.9rem;">
+                        <li class="mb-1">使用RFID阅读器扫描资产标签</li>
+                        <li class="mb-1">将扫描到的标签ID复制到上方文本框</li>
+                        <li class="mb-1">点击"模拟扫描"可自动生成测试数据</li>
+                        <li>系统将自动对比扫描结果与预期资产</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        {% if pending_records %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-hourglass-split"></i> 待扫描资产 ({{ pending_records|length }})
+            </div>
+            <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                {% for record in pending_records %}
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                    <div>
+                        <strong>{{ record.asset.name }}</strong>
+                        {% if record.asset.model %}
+                        <small class="text-muted ms-2">{{ record.asset.model }}</small>
+                        {% endif %}
+                    </div>
+                    <span class="badge bg-secondary">{{ record.expected_tag_id[-8:] }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> 扫描进度
+            </div>
+            <div class="card-body">
+                {% set total = pending_records|length + completed_records|length %}
+                {% set found = completed_records|selectattr('is_found')|list|length %}
+                {% set missing = pending_records|length %}
+                {% set unexpected = completed_records|selectattr('is_unexpected')|list|length %}
+                
+                <div class="progress mb-4" style="height: 30px;">
+                    <div class="progress-bar bg-success" role="progressbar" 
+                         style="width: {{ (found / total * 100) if total > 0 else 0 }}%;"
+                         aria-valuenow="{{ found }}" aria-valuemin="0" aria-valuemax="{{ total }}">
+                        已找到: {{ found }}
+                    </div>
+                    <div class="progress-bar bg-danger" role="progressbar" 
+                         style="width: {{ (missing / total * 100) if total > 0 else 0 }}%;"
+                         aria-valuenow="{{ missing }}" aria-valuemin="0" aria-valuemax="{{ total }}">
+                        待扫描: {{ missing }}
+                    </div>
+                </div>
+                
+                <div class="row text-center">
+                    <div class="col-4">
+                        <h3 class="text-primary">{{ total }}</h3>
+                        <p class="text-muted small mb-0">总资产</p>
+                    </div>
+                    <div class="col-4">
+                        <h3 class="text-success">{{ found }}</h3>
+                        <p class="text-muted small mb-0">已找到</p>
+                    </div>
+                    <div class="col-4">
+                        <h3 class="text-danger">{{ missing }}</h3>
+                        <p class="text-muted small mb-0">待扫描</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        {% if completed_records %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-check-circle"></i> 已完成扫描 ({{ completed_records|length }})
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                {% for record in completed_records %}
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                    <div>
+                        <strong>{{ record.asset.name }}</strong>
+                        <div class="text-muted small">
+                            {{ record.expected_tag_id[-8:] }}
+                        </div>
+                    </div>
+                    <span class="status-badge status-{{ record.status }}">
+                        {% if record.is_found() %}已找到
+                        {% elif record.is_unexpected() %}意外
+                        {% else %}{{ record.status }}
+                        {% endif %}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-footer">
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('inventory.detail', session_id=session.id) }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> 返回详情
+            </a>
+            <form method="POST" action="{{ url_for('inventory.complete', session_id=session.id) }}" 
+                  onsubmit="return confirm('确定要结束盘点吗？结束后将无法继续扫描。')" class="ms-auto">
+                <button type="submit" class="btn btn-info text-white">
+                    <i class="bi bi-check-square"></i> 完成盘点
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('mockScanBtn').addEventListener('click', function() {
+    fetch('/api/rfid/mock/scan', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            location_id: {{ session.location_id or 'null' }}
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success && data.scanned_tags) {
+            const tagIds = data.scanned_tags.map(t => t.tag_id).join('\n');
+            document.querySelector('textarea[name="scanned_tags"]').value = tagIds;
+            
+            const badge = document.createElement('span');
+            badge.className = 'badge bg-success ms-2';
+            badge.textContent = '已生成 ' + data.scanned_tags.length + ' 个标签';
+            this.parentNode.appendChild(badge);
+            
+            setTimeout(() => badge.remove(), 3000);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('模拟扫描失败，请重试。');
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}报警详情 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}报警详情{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('logs.alerts') }}">报警记录</a></li>
+        <li class="breadcrumb-item active">详情</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-exclamation-triangle"></i> 报警详情</span>
+                <span>
+                    {% if alert.is_read %}
+                    <span class="badge bg-light text-dark">已读</span>
+                    {% else %}
+                    <span class="badge bg-light text-dark">未读</span>
+                    {% endif %}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="text-muted small">报警类型</label>
+                    <p class="mb-0">
+                        <span class="badge bg-danger">
+                            {% if alert.type == 'unauthorized_movement' %}
+                            未授权移动
+                            {% else %}
+                            {{ alert.type }}
+                            {% endif %}
+                        </span>
+                    </p>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="text-muted small">报警时间</label>
+                    <p class="mb-0"><strong>{{ alert.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</strong></p>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="text-muted small">报警消息</label>
+                    <p class="mb-0">{{ alert.message }}</p>
+                </div>
+                
+                <hr>
+                
+                <h6 class="text-muted mb-3">相关资产信息</h6>
+                
+                <div class="mb-3">
+                    <label class="text-muted small">关联资产</label>
+                    <p class="mb-0">
+                        {% if alert.asset %}
+                        <a href="{{ url_for('assets.detail', asset_id=alert.asset.id) }}">
+                            <strong>{{ alert.asset.name }}</strong>
+                        </a>
+                        {% else %}
+                        <span class="text-muted">无关联资产</span>
+                        {% endif %}
+                    </p>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="text-muted small">RFID标签</label>
+                    <p class="mb-0">
+                        {% if alert.rfid_tag %}
+                        <span class="badge bg-secondary">{{ alert.rfid_tag.tag_id }}</span>
+                        {% else %}
+                        <span class="text-muted">无</span>
+                        {% endif %}
+                    </p>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="text-muted small">检测阅读器</label>
+                    <p class="mb-0">
+                        {% if alert.reader %}
+                        {{ alert.reader.name }}
+                        {% if alert.reader.location %}
+                        <span class="text-muted"> ({{ alert.reader.location.name }})</span>
+                        {% endif %}
+                        {% else %}
+                        <span class="text-muted">无</span>
+                        {% endif %}
+                    </p>
+                </div>
+                
+                <hr>
+                
+                <div class="mb-3">
+                    <label class="text-muted small">邮件通知</label>
+                    <p class="mb-0">
+                        {% if alert.is_sent %}
+                        <span class="badge bg-success">已发送</span>
+                        {% else %}
+                        <span class="badge bg-warning text-dark">未发送</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{{ url_for('logs.alerts') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> 返回列表
+                </a>
+                {% if alert.asset %}
+                <a href="{{ url_for('assets.detail', asset_id=alert.asset.id) }}" class="btn btn-primary ms-2">
+                    <i class="bi bi-box-seam"></i> 查看资产
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 报警说明
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <h6><i class="bi bi-exclamation-triangle"></i> 未授权移动报警</h6>
+                    <p class="mb-0" style="font-size: 0.9rem;">
+                        当固定式RFID阅读器检测到资产离开受限区域且没有外借记录时，系统会触发此报警。
+                    </p>
+                </div>
+                
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-lightbulb"></i> 建议处理流程</h6>
+                    <ol class="mb-0" style="font-size: 0.9rem;">
+                        <li class="mb-1">核实报警信息，确认资产状态</li>
+                        <li class="mb-1">检查资产是否有有效外借记录</li>
+                        <li class="mb-1">如确为未授权移动，及时追回资产</li>
+                        <li class="mb-1">更新资产状态和位置信息</li>
+                        <li>在系统中记录处理结果</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+        
+        {% if alert.asset %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> 资产近期日志
+            </div>
+            <div class="card-body">
+                {% set recent_logs = alert.asset.lifecycle_logs.order_by('created_at desc').limit(5).all() %}
+                {% if recent_logs %}
+                <div style="max-height: 300px; overflow-y: auto;">
+                    {% for log in recent_logs %}
+                    <div class="border-bottom pb-2 mb-2">
+                        <div class="d-flex justify-content-between">
+                            <span class="badge bg-info">{{ log.action }}</span>
+                            <small class="text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                        </div>
+                        <p class="mb-0 mt-1">{{ log.description }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">暂无日志记录</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

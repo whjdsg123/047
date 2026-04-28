@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}用户管理 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}用户管理{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person-plus"></i> 添加新用户
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('auth.register') }}">
+                    <div class="mb-3">
+                        <label class="form-label">用户名 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="username" placeholder="请输入用户名" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">密码 <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" name="password" placeholder="请输入密码" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">用户角色 <span class="text-danger">*</span></label>
+                        <select name="role" class="form-select" required>
+                            <option value="user">普通用户</option>
+                            <option value="admin">管理员</option>
+                        </select>
+                        <div class="form-text">
+                            <strong>管理员</strong>：拥有所有权限，包括用户管理<br>
+                            <strong>普通用户</strong>：可进行资产盘点、查看等基础操作
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">邮箱</label>
+                        <input type="email" class="form-control" name="email" placeholder="请输入邮箱地址">
+                        <div class="form-text">用于接收报警和系统通知</div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-person-plus"></i> 创建用户
+                        </button>
+                        <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary ms-2">
+                            <i class="bi bi-x-circle"></i> 取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 用户角色说明
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-person-gear"></i> 管理员权限</h6>
+                    <ul class="mb-0" style="font-size: 0.9rem;">
+                        <li class="mb-1">用户管理（添加、删除用户）</li>
+                        <li class="mb-1">资产入库、编辑、删除</li>
+                        <li class="mb-1">资产盘点</li>
+                        <li class="mb-1">位置管理</li>
+                        <li>查看所有日志和报警</li>
+                    </ul>
+                </div>
+                
+                <div class="alert alert-secondary">
+                    <h6><i class="bi bi-person"></i> 普通用户权限</h6>
+                    <ul class="mb-0" style="font-size: 0.9rem;">
+                        <li class="mb-1">查看资产列表</li>
+                        <li class="mb-1">执行资产盘点</li>
+                        <li class="mb-1">资产外借登记</li>
+                        <li class="mb-1">查看楼层平面图</li>
+                        <li>查看日志和报警</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-shield-lock"></i> 安全提示
+            </div>
+            <div class="card-body">
+                <ul class="mb-0" style="font-size: 0.9rem;">
+                    <li class="mb-2">密码应包含大小写字母和数字</li>
+                    <li class="mb-2">建议密码长度不少于8位</li>
+                    <li class="mb-2">不要使用常见词汇作为密码</li>
+                    <li>定期更换账户密码</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

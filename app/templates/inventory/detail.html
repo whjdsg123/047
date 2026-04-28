@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}盘点详情 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}盘点详情{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('inventory.list') }}">盘点任务</a></li>
+        <li class="breadcrumb-item active">{{ session.name }}</li>
+    </ol>
+</nav>
+
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-value text-primary">{{ stats.total }}</div>
+                    <div class="stat-label">总资产数</div>
+                </div>
+                <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <i class="bi bi-box text-white"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-value text-success">{{ stats.found }}</div>
+                    <div class="stat-label">已找到</div>
+                </div>
+                <div class="stat-icon" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                    <i class="bi bi-check-circle text-white"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-value text-danger">{{ stats.missing }}</div>
+                    <div class="stat-label">缺失</div>
+                </div>
+                <div class="stat-icon" style="background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);">
+                    <i class="bi bi-x-circle text-white"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-value text-warning">{{ stats.unexpected }}</div>
+                    <div class="stat-label">意外发现</div>
+                </div>
+                <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    <i class="bi bi-exclamation-circle text-white"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-info-circle"></i> 任务信息</span>
+        <span class="status-badge status-{{ session.status }}">
+            {% if session.is_pending() %}待开始
+            {% elif session.is_in_progress() %}进行中
+            {% elif session.is_completed() %}已完成
+            {% else %}{{ session.status }}
+            {% endif %}
+        </span>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label class="text-muted small">任务名称</label>
+                <p class="mb-0"><strong>{{ session.name }}</strong></p>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="text-muted small">盘点位置</label>
+                <p class="mb-0">{{ session.location.name if session.location else '全位置' }}</p>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="text-muted small">创建时间</label>
+                <p class="mb-0">{{ session.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+            </div>
+            <div class="col-md-4">
+                <label class="text-muted small">开始时间</label>
+                <p class="mb-0">{{ session.start_time.strftime('%Y-%m-%d %H:%M') if session.start_time else '-' }}</p>
+            </div>
+            <div class="col-md-4">
+                <label class="text-muted small">结束时间</label>
+                <p class="mb-0">{{ session.end_time.strftime('%Y-%m-%d %H:%M') if session.end_time else '-' }}</p>
+            </div>
+            <div class="col-md-4">
+                <label class="text-muted small">完成率</label>
+                <div class="progress" style="height: 20px;">
+                    {% set progress = (stats.found / stats.total * 100) if stats.total > 0 else 0 %}
+                    <div class="progress-bar" role="progressbar" style="width: {{ progress }}%;" 
+                         aria-valuenow="{{ progress|round|int }}" aria-valuemin="0" aria-valuemax="100">
+                        {{ progress|round|int }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer">
+        <div class="d-flex gap-2">
+            {% if session.is_pending() %}
+            <form method="POST" action="{{ url_for('inventory.start', session_id=session.id) }}">
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-play"></i> 开始盘点
+                </button>
+            </form>
+            {% elif session.is_in_progress() %}
+            <a href="{{ url_for('inventory.scan', session_id=session.id) }}" class="btn btn-warning">
+                <i class="bi bi-radioactive"></i> 继续扫描
+            </a>
+            <form method="POST" action="{{ url_for('inventory.complete', session_id=session.id) }}" onsubmit="return confirm('确定要结束盘点吗？结束后将无法继续扫描。')">
+                <button type="submit" class="btn btn-info text-white">
+                    <i class="bi bi-check-square"></i> 完成盘点
+                </button>
+            </form>
+            {% elif session.is_completed() %}
+            <a href="{{ url_for('inventory.report', session_id=session.id) }}" class="btn btn-primary">
+                <i class="bi bi-file-text"></i> 查看报告
+            </a>
+            {% endif %}
+            <a href="{{ url_for('inventory.list') }}" class="btn btn-outline-secondary ms-auto">
+                <i class="bi bi-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if records %}
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> 盘点记录
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>资产名称</th>
+                        <th>型号</th>
+                        <th>预期标签</th>
+                        <th>扫描标签</th>
+                        <th>状态</th>
+                        <th>扫描时间</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('assets.detail', asset_id=record.asset.id) }}">
+                                {{ record.asset.name }}
+                            </a>
+                        </td>
+                        <td>{{ record.asset.model or '-' }}</td>
+                        <td>
+                            <span class="badge bg-secondary">{{ record.expected_tag_id[-8:] }}</span>
+                        </td>
+                        <td>
+                            {% if record.scanned_tag_id %}
+                            <span class="badge bg-success">{{ record.scanned_tag_id[-8:] }}</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ record.status }}">
+                                {% if record.is_found() %}已找到
+                                {% elif record.is_missing() %}缺失
+                                {% elif record.is_unexpected() %}意外发现
+                                {% else %}{{ record.status }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>{{ record.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

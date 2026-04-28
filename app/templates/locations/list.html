@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}位置管理 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}位置管理{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-geo-alt"></i> 位置列表</span>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('locations.map') }}" class="btn btn-outline-info">
+                <i class="bi bi-map"></i> 查看平面图
+            </a>
+            <a href="{{ url_for('locations.add') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 添加位置
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if pagination.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>位置名称</th>
+                        <th>楼层</th>
+                        <th>房间号</th>
+                        <th>资产数量</th>
+                        <th>是否受限区域</th>
+                        <th>SVG映射</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for location in pagination.items %}
+                    {% set asset_count = location.assets.count() %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('locations.detail', location_id=location.id) }}">
+                                <strong>{{ location.name }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ location.floor or '-' }}</td>
+                        <td>{{ location.room_number or '-' }}</td>
+                        <td>
+                            {% if asset_count > 0 %}
+                            <span class="badge bg-primary">{{ asset_count }}</span>
+                            {% else %}
+                            <span class="text-muted">0</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if location.is_restricted %}
+                            <span class="badge bg-warning text-dark">
+                                <i class="bi bi-lock"></i> 受限
+                            </span>
+                            {% else %}
+                            <span class="badge bg-secondary">
+                                <i class="bi bi-unlock"></i> 普通
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if location.svg_id %}
+                            <span class="badge bg-success">已映射</span>
+                            {% else %}
+                            <span class="text-muted">未映射</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('locations.detail', location_id=location.id) }}" class="btn btn-sm btn-outline-primary btn-action">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ url_for('locations.edit', location_id=location.id) }}" class="btn btn-sm btn-outline-secondary btn-action">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            {% if asset_count == 0 %}
+                            <form method="POST" action="{{ url_for('locations.delete', location_id=location.id) }}" 
+                                  style="display: inline;" 
+                                  onsubmit="return confirm('确定要删除此位置吗？')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger btn-action">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <nav>
+            <ul class="pagination">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('locations.list', page=pagination.prev_num) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != pagination.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('locations.list', page=page_num) }}">
+                                {{ page_num }}
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('locations.list', page=pagination.next_num) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-geo-alt"></i>
+            <h5>暂无位置</h5>
+            <p>您还没有添加任何位置</p>
+            <a href="{{ url_for('locations.add') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 添加位置
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}编辑资产 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}编辑资产{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('assets.list') }}">资产列表</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('assets.detail', asset_id=asset.id) }}">{{ asset.name }}</a></li>
+        <li class="breadcrumb-item active">编辑</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pencil"></i> 编辑资产信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('assets.edit', asset_id=asset.id) }}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">资产名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" value="{{ asset.name }}" required>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label">型号</label>
+                            <input type="text" class="form-control" name="model" value="{{ asset.model or '' }}">
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label">序列号</label>
+                            <input type="text" class="form-control" name="serial_number" value="{{ asset.serial_number or '' }}">
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label">购入日期</label>
+                            <input type="date" class="form-control" name="purchase_date" value="{{ asset.purchase_date if asset.purchase_date else '' }}">
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label">购入价格</label>
+                            <input type="number" class="form-control" name="purchase_price" value="{{ asset.purchase_price or '' }}" step="0.01">
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label">存放位置 <span class="text-danger">*</span></label>
+                            <select name="location_id" class="form-select" required>
+                                <option value="">请选择位置</option>
+                                {% for location in locations %}
+                                <option value="{{ location.id }}" {% if asset.location_id == location.id %}selected{% endif %}>
+                                    {{ location.name }} ({{ location.floor }} - {{ location.room_number }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-12">
+                            <label class="form-label">RFID标签</label>
+                            <select name="tag_id" class="form-select">
+                                <option value="">不绑定标签</option>
+                                {% for tag in available_tags %}
+                                <option value="{{ tag.tag_id }}" {% if asset.rfid_tag and asset.rfid_tag.tag_id == tag.tag_id %}selected{% endif %}>
+                                    {{ tag.tag_id }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> 保存修改
+                        </button>
+                        <a href="{{ url_for('assets.detail', asset_id=asset.id) }}" class="btn btn-outline-secondary ms-2">
+                            <i class="bi bi-x-circle"></i> 取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 当前信息
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="text-muted small">当前状态</label>
+                    <p class="mb-0">
+                        <span class="status-badge status-{{ asset.status }}">
+                            {% if asset.is_in_stock() %}在库
+                            {% elif asset.is_borrowed() %}借出
+                            {% elif asset.is_maintenance() %}维护中
+                            {% elif asset.is_retired() %}已报废
+                            {% else %}{{ asset.status }}
+                            {% endif %}
+                        </span>
+                    </p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">当前RFID标签</label>
+                    <p class="mb-0">
+                        {% if asset.rfid_tag %}
+                        <span class="badge bg-secondary">{{ asset.rfid_tag.tag_id }}</span>
+                        {% else %}
+                        <span class="text-muted">未绑定</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">当前位置</label>
+                    <p class="mb-0">{{ asset.location.name if asset.location else '未分配' }}</p>
+                </div>
+                <div>
+                    <label class="text-muted small">最后更新时间</label>
+                    <p class="mb-0">{{ asset.updated_at.strftime('%Y-%m-%d %H:%M') if asset.updated_at else asset.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle"></i> 注意事项
+            </div>
+            <div class="card-body">
+                <ul class="mb-0" style="font-size: 0.9rem;">
+                    <li class="mb-2">修改位置会自动记录到生命周期日志</li>
+                    <li class="mb-2">更换RFID标签时，原标签将被释放</li>
+                    <li>确保选择正确的位置以便后续盘点</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

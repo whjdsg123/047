@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}外借记录 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}外借记录{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-arrow-left-right"></i> 外借记录</span>
+        <form method="GET" action="{{ url_for('logs.borrow_logs') }}" class="d-flex gap-2">
+            <select name="status" class="form-select" onchange="this.form.submit()">
+                <option value="">全部状态</option>
+                <option value="active" {% if current_status == 'active' %}selected{% endif %}>进行中</option>
+                <option value="returned" {% if current_status == 'returned' %}selected{% endif %}>已归还</option>
+            </select>
+        </form>
+    </div>
+    <div class="card-body">
+        {% if pagination.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>资产名称</th>
+                        <th>借用人</th>
+                        <th>部门</th>
+                        <th>借出时间</th>
+                        <th>预计归还</th>
+                        <th>实际归还</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in pagination.items %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('assets.detail', asset_id=record.asset_id) }}">
+                                <strong>{{ record.asset.name }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ record.borrower_name }}</td>
+                        <td>{{ record.borrower_department or '-' }}</td>
+                        <td>{{ record.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            {% if record.expected_return_date %}
+                            {{ record.expected_return_date }}
+                            {% if record.is_overdue() %}
+                            <span class="badge bg-danger ms-1">已逾期</span>
+                            {% endif %}
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ record.actual_return_date or '-' }}</td>
+                        <td>
+                            <span class="status-badge status-{{ record.status }}">
+                                {% if record.is_active() %}进行中
+                                {% elif record.is_returned() %}已归还
+                                {% else %}{{ record.status }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('logs.borrow_detail', record_id=record.id) }}" class="btn btn-sm btn-outline-primary btn-action">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if record.is_active() %}
+                            <form method="POST" action="{{ url_for('assets.return_asset', asset_id=record.asset_id) }}" 
+                                  style="display: inline;"
+                                  onsubmit="return confirm('确认归还此资产？')">
+                                <button type="submit" class="btn btn-sm btn-success btn-action">
+                                    <i class="bi bi-arrow-return-left"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <nav>
+            <ul class="pagination">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('logs.borrow_logs', page=pagination.prev_num, status=current_status) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != pagination.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('logs.borrow_logs', page=page_num, status=current_status) }}">
+                                {{ page_num }}
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('logs.borrow_logs', page=pagination.next_num, status=current_status) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-arrow-left-right"></i>
+            <h5>暂无外借记录</h5>
+            <p>系统中暂无外借记录</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

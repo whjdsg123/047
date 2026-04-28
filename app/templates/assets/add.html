@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}资产入库 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}资产入库{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('assets.list') }}">资产列表</a></li>
+        <li class="breadcrumb-item active">资产入库</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-plus-circle"></i> 资产信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('assets.add') }}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">资产名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" placeholder="请输入资产名称" required>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label">型号</label>
+                            <input type="text" class="form-control" name="model" placeholder="请输入型号">
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label">序列号</label>
+                            <input type="text" class="form-control" name="serial_number" placeholder="请输入序列号">
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label">购入日期</label>
+                            <input type="date" class="form-control" name="purchase_date">
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label">购入价格</label>
+                            <input type="number" class="form-control" name="purchase_price" placeholder="请输入价格" step="0.01">
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label">存放位置 <span class="text-danger">*</span></label>
+                            <select name="location_id" class="form-select" required>
+                                <option value="">请选择位置</option>
+                                {% for location in locations %}
+                                <option value="{{ location.id }}">
+                                    {{ location.name }} ({{ location.floor }} - {{ location.room_number }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-12">
+                            <label class="form-label">RFID标签</label>
+                            <select name="tag_id" class="form-select">
+                                <option value="">不绑定标签（后续可绑定）</option>
+                                {% for tag in available_tags %}
+                                <option value="{{ tag.tag_id }}">
+                                    {{ tag.tag_id }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            {% if not available_tags %}
+                            <div class="form-text text-warning">
+                                <i class="bi bi-exclamation-triangle"></i> 暂无可用的RFID标签，请先添加标签。
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> 保存资产
+                        </button>
+                        <a href="{{ url_for('assets.list') }}" class="btn btn-outline-secondary ms-2">
+                            <i class="bi bi-x-circle"></i> 取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 操作提示
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-lightbulb"></i> 资产入库说明</h6>
+                    <ul class="mb-0" style="font-size: 0.9rem;">
+                        <li class="mb-2">资产名称为必填项</li>
+                        <li class="mb-2">RFID标签可后续绑定</li>
+                        <li class="mb-2">建议录入完整的资产信息</li>
+                        <li>资产入库后将生成生命周期日志</li>
+                    </ul>
+                </div>
+                
+                <div class="alert alert-warning">
+                    <h6><i class="bi bi-exclamation-triangle"></i> 注意事项</h6>
+                    <ul class="mb-0" style="font-size: 0.9rem;">
+                        <li class="mb-2">确保RFID标签未被其他资产使用</li>
+                        <li>选择正确的存放位置以便后续盘点</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-tags"></i> 可用标签
+            </div>
+            <div class="card-body">
+                {% if available_tags %}
+                <p class="text-muted" style="font-size: 0.85rem;">
+                    当前共有 <strong>{{ available_tags|length }}</strong> 个可用标签
+                </p>
+                <div style="max-height: 200px; overflow-y: auto;">
+                    {% for tag in available_tags %}
+                    <span class="tag-chip">{{ tag.tag_id[-8:] }}</span>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">暂无可用的RFID标签</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %}{{ asset.name }} - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}资产详情{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('assets.list') }}">资产列表</a></li>
+        <li class="breadcrumb-item active">{{ asset.name }}</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-info-circle"></i> 基本信息</span>
+                <div>
+                    <span class="status-badge status-{{ asset.status }}">
+                        {% if asset.is_in_stock() %}在库
+                        {% elif asset.is_borrowed() %}借出
+                        {% elif asset.is_maintenance() %}维护中
+                        {% elif asset.is_retired() %}已报废
+                        {% else %}{{ asset.status }}
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">资产名称</label>
+                        <p class="mb-0"><strong>{{ asset.name }}</strong></p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">型号</label>
+                        <p class="mb-0">{{ asset.model or '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">序列号</label>
+                        <p class="mb-0">{{ asset.serial_number or '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">购入日期</label>
+                        <p class="mb-0">{{ asset.purchase_date or '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">购入价格</label>
+                        <p class="mb-0">{% if asset.purchase_price %}¥{{ asset.purchase_price }}{% else %}-{% endif %}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">存放位置</label>
+                        <p class="mb-0">
+                            {% if asset.location %}
+                            <a href="{{ url_for('locations.detail', location_id=asset.location.id) }}">
+                                {{ asset.location.name }}
+                            </a>
+                            {% else %}
+                            未分配
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">RFID标签</label>
+                        <p class="mb-0">
+                            {% if asset.rfid_tag %}
+                            <span class="badge bg-secondary">{{ asset.rfid_tag.tag_id }}</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">未绑定</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">创建时间</label>
+                        <p class="mb-0">{{ asset.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('assets.edit', asset_id=asset.id) }}" class="btn btn-primary">
+                        <i class="bi bi-pencil"></i> 编辑信息
+                    </a>
+                    {% if asset.is_borrowed() %}
+                    <form method="POST" action="{{ url_for('assets.return_asset', asset_id=asset.id) }}" onsubmit="return confirm('确认归还此资产？')">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-arrow-return-left"></i> 归还资产
+                        </button>
+                    </form>
+                    {% elif asset.is_in_stock() %}
+                    <a href="{{ url_for('assets.borrow', asset_id=asset.id) }}" class="btn btn-warning">
+                        <i class="bi bi-arrow-up-right"></i> 资产借出
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('assets.list') }}" class="btn btn-outline-secondary ms-auto">
+                        <i class="bi bi-arrow-left"></i> 返回列表
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> 生命周期日志
+            </div>
+            <div class="card-body">
+                {% if lifecycle_logs %}
+                <div class="timeline">
+                    {% for log in lifecycle_logs %}
+                    <div class="timeline-item">
+                        <div class="timeline-time">
+                            <i class="bi bi-clock"></i> {{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                        </div>
+                        <div class="timeline-content">
+                            <div class="d-flex justify-content-between">
+                                <span class="badge bg-info">{{ log.action }}</span>
+                                {% if log.operator_id %}
+                                <small class="text-muted">操作人: {{ log.operator.username if log.operator else '系统' }}</small>
+                                {% endif %}
+                            </div>
+                            <p class="mb-0 mt-2">{{ log.description }}</p>
+                            {% if log.from_location or log.to_location %}
+                            <div class="mt-2 text-muted small">
+                                {% if log.from_location %}
+                                从: {{ log.from_location.name }}
+                                {% endif %}
+                                {% if log.from_location and log.to_location %}
+                                →
+                                {% endif %}
+                                {% if log.to_location %}
+                                到: {{ log.to_location.name }}
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-journal-text"></i>
+                    <h5>暂无日志记录</h5>
+                    <p>该资产暂无生命周期日志</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        {% if asset.is_borrowed() %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-person-check"></i> 外借信息
+            </div>
+            <div class="card-body">
+                {% set active_borrow = borrow_records | selectattr('is_active') | first %}
+                {% if active_borrow %}
+                <div class="mb-3">
+                    <label class="text-muted small">借用人</label>
+                    <p class="mb-0"><strong>{{ active_borrow.borrower_name }}</strong></p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">部门</label>
+                    <p class="mb-0">{{ active_borrow.borrower_department or '-' }}</p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">联系方式</label>
+                    <p class="mb-0">{{ active_borrow.borrower_contact or '-' }}</p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">预计归还日期</label>
+                    <p class="mb-0">
+                        {% if active_borrow.expected_return_date %}
+                        {{ active_borrow.expected_return_date }}
+                        {% if active_borrow.is_overdue() %}
+                        <span class="badge bg-danger ms-2">已逾期</span>
+                        {% endif %}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </p>
+                </div>
+                {% if active_borrow.notes %}
+                <div>
+                    <label class="text-muted small">备注</label>
+                    <p class="mb-0">{{ active_borrow.notes }}</p>
+                </div>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-arrow-left-right"></i> 外借记录
+            </div>
+            <div class="card-body">
+                {% if borrow_records %}
+                <div style="max-height: 300px; overflow-y: auto;">
+                    {% for record in borrow_records %}
+                    <div class="border-bottom pb-2 mb-2 {% if not loop.last %}border-bottom{% endif %}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <p class="mb-1"><strong>{{ record.borrower_name }}</strong></p>
+                                <small class="text-muted">
+                                    {{ record.created_at.strftime('%Y-%m-%d') }}
+                                    {% if record.actual_return_date %}
+                                    → {{ record.actual_return_date }}
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <span class="status-badge status-{{ record.status }}">
+                                {% if record.is_active() %}进行中
+                                {% elif record.is_returned() %}已归还
+                                {% else %}{{ record.status }}
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">暂无外借记录</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

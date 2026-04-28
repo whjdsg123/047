@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}报警记录 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}报警记录{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-bell"></i> 报警记录</span>
+        <div class="d-flex gap-2">
+            <form method="GET" action="{{ url_for('logs.alerts') }}" class="d-flex gap-2">
+                <select name="is_read" class="form-select" onchange="this.form.submit()">
+                    <option value="">全部状态</option>
+                    <option value="false" {% if current_is_read == 'false' %}selected{% endif %}>未读</option>
+                    <option value="true" {% if current_is_read == 'true' %}selected{% endif %}>已读</option>
+                </select>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if pagination.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>报警类型</th>
+                        <th>资产</th>
+                        <th>RFID标签</th>
+                        <th>阅读器</th>
+                        <th>消息</th>
+                        <th>状态</th>
+                        <th>时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alert in pagination.items %}
+                    <tr {% if not alert.is_read %}class="table-light"{% endif %}>
+                        <td>
+                            <span class="badge {% if alert.type == 'unauthorized_movement' %}bg-danger{% else %}bg-warning{% endif %}">
+                                {% if alert.type == 'unauthorized_movement' %}
+                                未授权移动
+                                {% else %}
+                                {{ alert.type }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            {% if alert.asset %}
+                            <a href="{{ url_for('assets.detail', asset_id=alert.asset.id) }}">
+                                {{ alert.asset.name }}
+                            </a>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if alert.rfid_tag %}
+                            <span class="badge bg-secondary">{{ alert.rfid_tag.tag_id[-8:] }}</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ alert.reader.name if alert.reader else '-' }}</td>
+                        <td>
+                            <div style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                {{ alert.message }}
+                            </div>
+                        </td>
+                        <td>
+                            {% if alert.is_read %}
+                            <span class="badge bg-secondary">已读</span>
+                            {% else %}
+                            <span class="badge bg-danger">未读</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ alert.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="{{ url_for('logs.alert_detail', alert_id=alert.id) }}" class="btn btn-sm btn-outline-primary btn-action">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if not alert.is_read %}
+                            <button class="btn btn-sm btn-outline-success btn-action mark-read-btn" 
+                                    data-alert-id="{{ alert.id }}">
+                                <i class="bi bi-check"></i>
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <nav>
+            <ul class="pagination">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('logs.alerts', page=pagination.prev_num, is_read=current_is_read) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != pagination.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('logs.alerts', page=page_num, is_read=current_is_read) }}">
+                                {{ page_num }}
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('logs.alerts', page=pagination.next_num, is_read=current_is_read) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-bell-slash"></i>
+            <h5>暂无报警记录</h5>
+            <p>系统中暂无报警记录</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.mark-read-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const alertId = this.getAttribute('data-alert-id');
+        
+        fetch(`/logs/alerts/${alertId}/read`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const row = this.closest('tr');
+                row.classList.remove('table-light');
+                this.remove();
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+
+{% block title %}楼层平面图 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}楼层平面图{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('locations.list') }}">位置管理</a></li>
+        <li class="breadcrumb-item active">楼层平面图</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-9">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-map"></i> 3层平面图</span>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-secondary" id="zoomIn">
+                        <i class="bi bi-zoom-in"></i> 放大
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary" id="zoomOut">
+                        <i class="bi bi-zoom-out"></i> 缩小
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary" id="resetZoom">
+                        <i class="bi bi-arrow-counterclockwise"></i> 重置
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="map-container" id="mapContainer">
+                    <svg id="floorPlan" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#f8f9fa;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#e9ecef;stop-opacity:1" />
+                            </linearGradient>
+                            <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+                                <feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.2"/>
+                            </filter>
+                        </defs>
+                        
+                        <rect width="900" height="600" fill="url(#bgGradient)" />
+                        
+                        <text x="450" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#2c3e50">
+                            3层平面图
+                        </text>
+                        
+                        <rect id="lab_a" class="location-room" x="50" y="80" width="200" height="180" rx="5" filter="url(#shadow)" 
+                              data-location-id="{% for loc in locations %}{% if loc.svg_id == 'lab_a' %}{{ loc.id }}{% endif %}{% endfor %}"
+                              data-location-name="{% for loc in locations %}{% if loc.svg_id == 'lab_a' %}{{ loc.name }}{% endif %}{% endfor %}"/>
+                        <text x="150" y="170" text-anchor="middle" font-size="14" font-weight="bold" fill="#495057">实验室A</text>
+                        <text x="150" y="195" text-anchor="middle" font-size="11" fill="#6c757d">301</text>
+                        
+                        <rect id="lab_b" class="location-room" x="300" y="80" width="200" height="180" rx="5" filter="url(#shadow)"
+                              data-location-id="{% for loc in locations %}{% if loc.svg_id == 'lab_b' %}{{ loc.id }}{% endif %}{% endfor %}"
+                              data-location-name="{% for loc in locations %}{% if loc.svg_id == 'lab_b' %}{{ loc.name }}{% endif %}{% endfor %}"/>
+                        <text x="400" y="170" text-anchor="middle" font-size="14" font-weight="bold" fill="#495057">实验室B</text>
+                        <text x="400" y="195" text-anchor="middle" font-size="11" fill="#6c757d">302</text>
+                        
+                        <rect id="warehouse" class="location-room restricted" x="550" y="80" width="200" height="180" rx="5" filter="url(#shadow)"
+                              data-location-id="{% for loc in locations %}{% if loc.svg_id == 'warehouse' %}{{ loc.id }}{% endif %}{% endfor %}"
+                              data-location-name="{% for loc in locations %}{% if loc.svg_id == 'warehouse' %}{{ loc.name }}{% endif %}{% endfor %}"/>
+                        <text x="650" y="170" text-anchor="middle" font-size="14" font-weight="bold" fill="#495057">仓库</text>
+                        <text x="650" y="195" text-anchor="middle" font-size="11" fill="#6c757d">303</text>
+                        <text x="650" y="215" text-anchor="middle" font-size="10" fill="#dc3545">
+                            <tspan><i class="bi bi-lock"></i> 受限区域</tspan>
+                        </text>
+                        
+                        <rect id="office" class="location-room" x="50" y="320" width="200" height="180" rx="5" filter="url(#shadow)"
+                              data-location-id="{% for loc in locations %}{% if loc.svg_id == 'office' %}{{ loc.id }}{% endif %}{% endfor %}"
+                              data-location-name="{% for loc in locations %}{% if loc.svg_id == 'office' %}{{ loc.name }}{% endif %}{% endfor %}"/>
+                        <text x="150" y="410" text-anchor="middle" font-size="14" font-weight="bold" fill="#495057">办公室</text>
+                        <text x="150" y="435" text-anchor="middle" font-size="11" fill="#6c757d">304</text>
+                        
+                        <rect x="300" y="320" width="450" height="180" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1" stroke-dasharray="5,5" rx="5"/>
+                        <text x="525" y="410" text-anchor="middle" font-size="14" font-weight="bold" fill="#adb5bd">走廊</text>
+                        
+                        <rect x="800" y="80" width="60" height="420" fill="#e9ecef" stroke="#dee2e6" stroke-width="1" rx="5"/>
+                        <text x="830" y="290" text-anchor="middle" font-size="12" fill="#6c757d" transform="rotate(90 830 290)">楼梯间</text>
+                        
+                        <g id="assetMarkers">
+                            {% for location in locations %}
+                                {% set assets = assets_by_location.get(location.id, []) %}
+                                {% if assets and location.svg_id %}
+                                    {% set base_x = {
+                                        'lab_a': 80,
+                                        'lab_b': 330,
+                                        'warehouse': 580,
+                                        'office': 80
+                                    } %}
+                                    {% set base_y = {
+                                        'lab_a': 100,
+                                        'lab_b': 100,
+                                        'warehouse': 100,
+                                        'office': 340
+                                    } %}
+                                    
+                                    {% for asset in assets %}
+                                        {% set offset_x = (loop.index - 1) % 3 * 50 %}
+                                        {% set offset_y = ((loop.index - 1) // 3) * 40 %}
+                                        {% set x = base_x.get(location.svg_id, 100) + offset_x %}
+                                        {% set y = base_y.get(location.svg_id, 100) + offset_y %}
+                                        
+                                        <g class="asset-marker" 
+                                           data-asset-id="{{ asset.id }}"
+                                           data-asset-name="{{ asset.name }}"
+                                           data-asset-model="{{ asset.model or '' }}"
+                                           data-asset-status="{{ asset.status }}"
+                                           data-location-name="{{ location.name }}">
+                                            <circle cx="{{ x }}" cy="{{ y }}" r="10" 
+                                                    fill="{% if asset.is_in_stock() %}#198754{% elif asset.is_borrowed() %}#ffc107{% else %}#6c757d{% endif %}"
+                                                    stroke="white" stroke-width="2"/>
+                                            <text x="{{ x }}" y="{{ y + 4 }}" text-anchor="middle" font-size="9" fill="white" font-weight="bold">
+                                                {{ loop.index }}
+                                            </text>
+                                        </g>
+                                    {% endfor %}
+                                {% endif %}
+                            {% endfor %}
+                        </g>
+                        
+                        <rect x="50" y="530" width="810" height="50" fill="#e9ecef" stroke="#dee2e6" stroke-width="1" rx="5"/>
+                        <text x="70" y="560" font-size="12" fill="#6c757d">图例：</text>
+                        <circle cx="150" cy="555" r="7" fill="#198754" stroke="white" stroke-width="1"/>
+                        <text x="165" y="560" font-size="11" fill="#6c757d">在库</text>
+                        <circle cx="230" cy="555" r="7" fill="#ffc107" stroke="white" stroke-width="1"/>
+                        <text x="245" y="560" font-size="11" fill="#6c757d">借出</text>
+                        <circle cx="310" cy="555" r="7" fill="#6c757d" stroke="white" stroke-width="1"/>
+                        <text x="325" y="560" font-size="11" fill="#6c757d">其他状态</text>
+                        <rect x="410" y="548" width="20" height="15" fill="#d4edda" stroke="#155724" stroke-width="1"/>
+                        <text x="435" y="560" font-size="11" fill="#6c757d">普通区域</text>
+                        <rect x="530" y="548" width="20" height="15" fill="#fff3cd" stroke="#ffc107" stroke-width="1"/>
+                        <text x="555" y="560" font-size="11" fill="#6c757d">受限区域</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3">
+        <div class="card" id="infoPanel">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 信息面板
+            </div>
+            <div class="card-body" id="infoPanelContent">
+                <p class="text-muted mb-0">点击房间或资产标记查看详细信息</p>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> 位置统计
+            </div>
+            <div class="card-body">
+                {% for location in locations %}
+                    {% set assets = assets_by_location.get(location.id, []) %}
+                    {% if assets %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between">
+                            <span class="small">{{ location.name }}</span>
+                            <span class="small text-muted">{{ assets|length }} 个资产</span>
+                        </div>
+                        <div class="progress mt-1" style="height: 8px;">
+                            {% set in_stock = assets|selectattr('is_in_stock')|list|length %}
+                            {% set borrowed = assets|selectattr('is_borrowed')|list|length %}
+                            <div class="progress-bar bg-success" style="width: {{ (in_stock / assets|length * 100)|round }}%"></div>
+                            <div class="progress-bar bg-warning" style="width: {{ (borrowed / assets|length * 100)|round }}%"></div>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if not locations or not assets_by_location.values()|any %}
+                <p class="text-muted mb-0">暂无配置SVG映射的位置</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-lightbulb"></i> 操作提示
+            </div>
+            <div class="card-body">
+                <ul class="mb-0" style="font-size: 0.85rem;">
+                    <li class="mb-2">点击房间区域查看位置详情</li>
+                    <li class="mb-2">点击彩色圆点查看资产详情</li>
+                    <li class="mb-2">黄色区域为受限区域</li>
+                    <li>可使用放大/缩小按钮查看细节</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="asset-tooltip" id="assetTooltip"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentZoom = 1;
+const zoomStep = 0.1;
+const minZoom = 0.5;
+const maxZoom = 2;
+
+const floorPlan = document.getElementById('floorPlan');
+const mapContainer = document.getElementById('mapContainer');
+const infoPanel = document.getElementById('infoPanelContent');
+const assetTooltip = document.getElementById('assetTooltip');
+
+document.getElementById('zoomIn').addEventListener('click', function() {
+    if (currentZoom < maxZoom) {
+        currentZoom += zoomStep;
+        updateZoom();
+    }
+});
+
+document.getElementById('zoomOut').addEventListener('click', function() {
+    if (currentZoom > minZoom) {
+        currentZoom -= zoomStep;
+        updateZoom();
+    }
+});
+
+document.getElementById('resetZoom').addEventListener('click', function() {
+    currentZoom = 1;
+    updateZoom();
+});
+
+function updateZoom() {
+    floorPlan.style.transform = `scale(${currentZoom})`;
+    floorPlan.style.transformOrigin = 'center center';
+}
+
+document.querySelectorAll('.location-room').forEach(room => {
+    room.addEventListener('click', function() {
+        const locationId = this.getAttribute('data-location-id');
+        const locationName = this.getAttribute('data-location-name');
+        
+        if (locationId) {
+            showLocationInfo(locationId, locationName);
+        } else {
+            infoPanel.innerHTML = `<p class="text-muted mb-0">位置 \"${locationName}\" 尚未在系统中配置</p>`;
+        }
+    });
+    
+    room.addEventListener('mouseenter', function() {
+        this.style.stroke = '#80bdff';
+        this.style.strokeWidth = '3';
+    });
+    
+    room.addEventListener('mouseleave', function() {
+        this.style.stroke = this.classList.contains('restricted') ? '#ffc107' : '#adb5bd';
+        this.style.strokeWidth = '2';
+    });
+});
+
+document.querySelectorAll('.asset-marker').forEach(marker => {
+    marker.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const assetId = this.getAttribute('data-asset-id');
+        window.location.href = `/assets/${assetId}`;
+    });
+    
+    marker.addEventListener('mouseenter', function(e) {
+        const assetName = this.getAttribute('data-asset-name');
+        const assetModel = this.getAttribute('data-asset-model');
+        const assetStatus = this.getAttribute('data-asset-status');
+        const locationName = this.getAttribute('data-location-name');
+        
+        let statusText = assetStatus;
+        if (assetStatus === 'in_stock') statusText = '在库';
+        else if (assetStatus === 'borrowed') statusText = '借出';
+        
+        assetTooltip.innerHTML = `
+            <strong>${assetName}</strong><br>
+            <small class="text-muted">${assetModel || '无型号'}</small><br>
+            <span class="badge bg-secondary">${statusText}</span>
+            <small class="text-muted">${locationName}</small>
+        `;
+        
+        const rect = mapContainer.getBoundingClientRect();
+        const markerRect = e.target.getBoundingClientRect();
+        
+        assetTooltip.style.left = (markerRect.left - rect.left + 20) + 'px';
+        assetTooltip.style.top = (markerRect.top - rect.top - 10) + 'px';
+        assetTooltip.style.display = 'block';
+    });
+    
+    marker.addEventListener('mouseleave', function() {
+        assetTooltip.style.display = 'none';
+    });
+    
+    const circle = marker.querySelector('circle');
+    if (circle) {
+        circle.style.cursor = 'pointer';
+        circle.addEventListener('mouseenter', function() {
+            this.setAttribute('r', '12');
+        });
+        circle.addEventListener('mouseleave', function() {
+            this.setAttribute('r', '10');
+        });
+    }
+});
+
+function showLocationInfo(locationId, locationName) {
+    infoPanel.innerHTML = `
+        <div class="text-center mb-3">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">加载中...</span>
+            </div>
+        </div>
+    `;
+    
+    fetch(`/locations/${locationId}`)
+        .then(response => response.text())
+        .then(html => {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const cardBody = doc.querySelector('.card-body');
+            
+            if (cardBody) {
+                infoPanel.innerHTML = `
+                    <h6 class="mb-3"><i class="bi bi-geo-alt"></i> ${locationName}</h6>
+                    <p class="small text-muted mb-2">点击下方按钮查看完整详情</p>
+                    <a href="/locations/${locationId}" class="btn btn-sm btn-primary w-100">
+                        <i class="bi bi-box-arrow-up-right"></i> 查看详情
+                    </a>
+                `;
+            }
+        })
+        .catch(error => {
+            infoPanel.innerHTML = `<p class="text-danger mb-0">加载信息失败</p>`;
+        });
+}
+
+const urlHash = window.location.hash.substring(1);
+if (urlHash) {
+    const targetElement = document.getElementById(urlHash);
+    if (targetElement) {
+        targetElement.style.stroke = '#dc3545';
+        targetElement.style.strokeWidth = '3';
+        
+        setTimeout(() => {
+            targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+    }
+}
+</script>
+{% endblock %}

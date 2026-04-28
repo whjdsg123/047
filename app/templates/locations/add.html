@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}添加位置 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}添加位置{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('locations.list') }}">位置管理</a></li>
+        <li class="breadcrumb-item active">添加位置</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-plus-circle"></i> 位置信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('locations.add') }}">
+                    <div class="mb-3">
+                        <label class="form-label">位置名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="name" placeholder="例如：实验室A" required>
+                    </div>
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">楼层</label>
+                            <input type="text" class="form-control" name="floor" placeholder="例如：3层">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">房间号</label>
+                            <input type="text" class="form-control" name="room_number" placeholder="例如：301">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">位置描述</label>
+                        <textarea class="form-control" name="description" rows="3" placeholder="请输入位置描述"></textarea>
+                    </div>
+                    
+                    <hr>
+                    <h6 class="text-muted mb-3"><i class="bi bi-map"></i> SVG平面图配置（可选）</h6>
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">SVG元素ID</label>
+                            <input type="text" class="form-control" name="svg_id" placeholder="例如：lab_a">
+                            <div class="form-text">对应SVG文件中房间元素的ID</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">受限区域</label>
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" name="is_restricted" id="is_restricted">
+                                <label class="form-check-label" for="is_restricted">
+                                    标记为受限区域
+                                </label>
+                            </div>
+                            <div class="form-text text-warning">
+                                <i class="bi bi-exclamation-triangle"></i> 受限区域的资产未经授权离开将触发报警
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">SVG坐标X</label>
+                            <input type="number" class="form-control" name="svg_position_x" step="0.01" placeholder="例如：150.0">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">SVG坐标Y</label>
+                            <input type="number" class="form-control" name="svg_position_y" step="0.01" placeholder="例如：150.0">
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> 保存位置
+                        </button>
+                        <a href="{{ url_for('locations.list') }}" class="btn btn-outline-secondary ms-2">
+                            <i class="bi bi-x-circle"></i> 取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 位置信息说明
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-lightbulb"></i> 关于SVG平面图</h6>
+                    <p class="mb-0" style="font-size: 0.9rem;">
+                        SVG平面图用于在系统中可视化显示资产位置。配置时需要：
+                    </p>
+                    <ul class="mt-2 mb-0" style="font-size: 0.9rem;">
+                        <li class="mb-1">SVG元素ID：对应SVG文件中房间矩形的ID</li>
+                        <li class="mb-1">坐标：用于在平面图上标记资产位置</li>
+                        <li>受限区域：资产未经授权离开将触发报警</li>
+                    </ul>
+                </div>
+                
+                <div class="alert alert-warning">
+                    <h6><i class="bi bi-exclamation-triangle"></i> 受限区域</h6>
+                    <p class="mb-0" style="font-size: 0.9rem;">
+                        标记为受限区域的位置，系统会特别监控：
+                    </p>
+                    <ul class="mt-2 mb-0" style="font-size: 0.9rem;">
+                        <li class="mb-1">固定式阅读器会持续监控</li>
+                        <li class="mb-1">检测到资产离开将触发邮件报警</li>
+                        <li>适用于重要资产存放区域</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

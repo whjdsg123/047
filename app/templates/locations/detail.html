@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}{{ location.name }} - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}位置详情{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('locations.list') }}">位置管理</a></li>
+        <li class="breadcrumb-item active">{{ location.name }}</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-info-circle"></i> 基本信息</span>
+                <span>
+                    {% if location.is_restricted %}
+                    <span class="badge bg-warning text-dark">
+                        <i class="bi bi-lock"></i> 受限区域
+                    </span>
+                    {% else %}
+                    <span class="badge bg-secondary">
+                        <i class="bi bi-unlock"></i> 普通区域
+                    </span>
+                    {% endif %}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">位置名称</label>
+                        <p class="mb-0"><strong>{{ location.name }}</strong></p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">楼层</label>
+                        <p class="mb-0">{{ location.floor or '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">房间号</label>
+                        <p class="mb-0">{{ location.room_number or '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">资产数量</label>
+                        <p class="mb-0">
+                            {% set asset_count = location.assets.count() %}
+                            {% if asset_count > 0 %}
+                            <span class="badge bg-primary">{{ asset_count }} 个资产</span>
+                            {% else %}
+                            <span class="text-muted">暂无资产</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="text-muted small">描述</label>
+                        <p class="mb-0">{{ location.description or '暂无描述' }}</p>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <h6 class="text-muted mb-3"><i class="bi bi-map"></i> SVG平面图配置</h6>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">SVG元素ID</label>
+                        <p class="mb-0">
+                            {% if location.svg_id %}
+                            <code>{{ location.svg_id }}</code>
+                            {% else %}
+                            <span class="text-muted">未配置</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">坐标X</label>
+                        <p class="mb-0">{{ location.svg_position_x or '-' }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">坐标Y</label>
+                        <p class="mb-0">{{ location.svg_position_y or '-' }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('locations.edit', location_id=location.id) }}" class="btn btn-primary">
+                        <i class="bi bi-pencil"></i> 编辑
+                    </a>
+                    {% if location.svg_id %}
+                    <a href="{{ url_for('locations.map') }}#{{ location.svg_id }}" class="btn btn-info text-white">
+                        <i class="bi bi-map"></i> 在平面图中查看
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('locations.list') }}" class="btn btn-outline-secondary ms-auto">
+                        <i class="bi bi-arrow-left"></i> 返回列表
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-box-seam"></i> 该位置的资产</span>
+                <span class="badge bg-primary">{{ assets|length }}</span>
+            </div>
+            <div class="card-body">
+                {% if assets %}
+                <div style="max-height: 500px; overflow-y: auto;">
+                    {% for asset in assets %}
+                    <div class="border-bottom pb-3 mb-3 {% if not loop.last %}border-bottom{% endif %}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <a href="{{ url_for('assets.detail', asset_id=asset.id) }}">
+                                    <strong>{{ asset.name }}</strong>
+                                </a>
+                                {% if asset.model %}
+                                <div class="text-muted small">{{ asset.model }}</div>
+                                {% endif %}
+                            </div>
+                            <span class="status-badge status-{{ asset.status }}">
+                                {% if asset.is_in_stock() %}在库
+                                {% elif asset.is_borrowed() %}借出
+                                {% elif asset.is_maintenance() %}维护中
+                                {% elif asset.is_retired() %}已报废
+                                {% else %}{{ asset.status }}
+                                {% endif %}
+                            </span>
+                        </div>
+                        {% if asset.rfid_tag %}
+                        <div class="mt-1">
+                            <span class="badge bg-secondary">
+                                <i class="bi bi-radioactive"></i> {{ asset.rfid_tag.tag_id[-8:] }}
+                            </span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state py-5">
+                    <i class="bi bi-box"></i>
+                    <h5>暂无资产</h5>
+                    <p>该位置暂无资产</p>
+                    <a href="{{ url_for('assets.add') }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> 添加资产
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

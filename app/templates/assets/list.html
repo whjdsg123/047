@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}资产列表 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}资产列表{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-box-seam"></i> 资产列表</span>
+        <div>
+            <a href="{{ url_for('assets.add') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 资产入库
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('assets.list') }}" class="mb-4">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">状态筛选</label>
+                    <select name="status" class="form-select" onchange="this.form.submit()">
+                        <option value="">全部状态</option>
+                        <option value="in_stock" {% if current_status == 'in_stock' %}selected{% endif %}>在库</option>
+                        <option value="borrowed" {% if current_status == 'borrowed' %}selected{% endif %}>借出</option>
+                        <option value="maintenance" {% if current_status == 'maintenance' %}selected{% endif %}>维护中</option>
+                        <option value="retired" {% if current_status == 'retired' %}selected{% endif %}>已报废</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">位置筛选</label>
+                    <select name="location" class="form-select" onchange="this.form.submit()">
+                        <option value="">全部位置</option>
+                        {% for location in locations %}
+                        <option value="{{ location.id }}" {% if current_location == location.id %}selected{% endif %}>
+                            {{ location.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">&nbsp;</label>
+                    <div class="d-grid">
+                        <a href="{{ url_for('assets.list') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-counterclockwise"></i> 重置筛选
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+        
+        {% if pagination.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>资产名称</th>
+                        <th>型号</th>
+                        <th>序列号</th>
+                        <th>位置</th>
+                        <th>RFID标签</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for asset in pagination.items %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('assets.detail', asset_id=asset.id) }}">
+                                <strong>{{ asset.name }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ asset.model or '-' }}</td>
+                        <td>{{ asset.serial_number or '-' }}</td>
+                        <td>{{ asset.location.name if asset.location else '未分配' }}</td>
+                        <td>
+                            {% if asset.rfid_tag %}
+                            <span class="badge bg-secondary">
+                                {{ asset.rfid_tag.tag_id[-8:] }}
+                            </span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">未绑定</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ asset.status }}">
+                                {% if asset.is_in_stock() %}在库
+                                {% elif asset.is_borrowed() %}借出
+                                {% elif asset.is_maintenance() %}维护中
+                                {% elif asset.is_retired() %}已报废
+                                {% else %}{{ asset.status }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('assets.detail', asset_id=asset.id) }}" class="btn btn-sm btn-outline-primary btn-action">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ url_for('assets.edit', asset_id=asset.id) }}" class="btn btn-sm btn-outline-secondary btn-action">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            {% if asset.is_borrowed() %}
+                            <form method="POST" action="{{ url_for('assets.return_asset', asset_id=asset.id) }}" style="display: inline;">
+                                <button type="submit" class="btn btn-sm btn-success btn-action" onclick="return confirm('确认归还此资产？')">
+                                    <i class="bi bi-arrow-return-left"></i>
+                                </button>
+                            </form>
+                            {% elif asset.is_in_stock() %}
+                            <a href="{{ url_for('assets.borrow', asset_id=asset.id) }}" class="btn btn-sm btn-warning btn-action">
+                                <i class="bi bi-arrow-up-right"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <nav>
+            <ul class="pagination">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('assets.list', page=pagination.prev_num, status=current_status, location=current_location) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != pagination.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('assets.list', page=page_num, status=current_status, location=current_location) }}">
+                                {{ page_num }}
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('assets.list', page=pagination.next_num, status=current_status, location=current_location) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-box"></i>
+            <h5>暂无资产</h5>
+            <p>您还没有添加任何资产</p>
+            <a href="{{ url_for('assets.add') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 添加资产
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

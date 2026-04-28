@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}新建盘点 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}新建盘点任务{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('inventory.list') }}">盘点任务</a></li>
+        <li class="breadcrumb-item active">新建盘点</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-plus-circle"></i> 盘点任务信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('inventory.create') }}">
+                    <div class="mb-3">
+                        <label class="form-label">盘点任务名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="name" placeholder="例如：2024年第一季度实验室A盘点" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">盘点位置</label>
+                        <select name="location_id" class="form-select">
+                            <option value="">全位置盘点</option>
+                            {% for location in locations %}
+                            <option value="{{ location.id }}">
+                                {{ location.name }} ({{ location.floor }} - {{ location.room_number }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">选择特定位置将只盘点该位置的资产</div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle"></i> 盘点流程说明</h6>
+                        <ol class="mb-0" style="font-size: 0.9rem;">
+                            <li class="mb-1">创建盘点任务</li>
+                            <li class="mb-1">开始盘点（系统将加载该位置的所有在库资产）</li>
+                            <li class="mb-1">使用RFID阅读器扫描标签</li>
+                            <li class="mb-1">系统自动对比扫描结果与预期资产</li>
+                            <li>完成盘点，生成差异报告</li>
+                        </ol>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> 创建任务
+                        </button>
+                        <a href="{{ url_for('inventory.list') }}" class="btn btn-outline-secondary ms-2">
+                            <i class="bi bi-x-circle"></i> 取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightbulb"></i> 盘点建议
+            </div>
+            <div class="card-body">
+                <div class="alert alert-success">
+                    <h6><i class="bi bi-check-circle"></i> 最佳实践</h6>
+                    <ul class="mb-0" style="font-size: 0.9rem;">
+                        <li class="mb-2">建议按位置分批进行盘点</li>
+                        <li class="mb-2">盘点前确认所有资产已正确绑定RFID标签</li>
+                        <li class="mb-2">确保RFID阅读器电量充足</li>
+                        <li class="mb-2">扫描时注意覆盖所有区域</li>
+                        <li>盘点完成后及时生成报告存档</li>
+                    </ul>
+                </div>
+                
+                <div class="alert alert-warning">
+                    <h6><i class="bi bi-exclamation-triangle"></i> 注意事项</h6>
+                    <ul class="mb-0" style="font-size: 0.9rem;">
+                        <li class="mb-2">盘点过程中尽量避免移动资产</li>
+                        <li class="mb-2">如发现标签无法读取，检查标签是否损坏</li>
+                        <li class="mb-2">异常资产（缺失/意外）需人工核实</li>
+                        <li>盘点报告可作为资产审计依据</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

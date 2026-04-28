@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}外借申请 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}外借申请{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-file-earmark-text"></i> 外借申请列表</span>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('borrow.create_request') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 新建申请
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('borrow.list_requests') }}" class="mb-4">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">状态筛选</label>
+                    <select name="status" class="form-select" onchange="this.form.submit()">
+                        <option value="">全部状态</option>
+                        <option value="pending" {% if current_status == 'pending' %}selected{% endif %}>待审批</option>
+                        <option value="approved" {% if current_status == 'approved' %}selected{% endif %}>已批准</option>
+                        <option value="rejected" {% if current_status == 'rejected' %}selected{% endif %}>已拒绝</option>
+                        <option value="cancelled" {% if current_status == 'cancelled' %}selected{% endif %}>已取消</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">&nbsp;</label>
+                    <div class="d-grid">
+                        <a href="{{ url_for('borrow.list_requests') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-counterclockwise"></i> 重置
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+        
+        {% if pagination.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>申请编号</th>
+                        <th>资产名称</th>
+                        <th>申请人</th>
+                        <th>借出用途</th>
+                        <th>预计归还</th>
+                        <th>申请时间</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in pagination.items %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('borrow.request_detail', request_id=req.id) }}">
+                                <strong>#{{ req.id }}</strong>
+                            </a>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('assets.detail', asset_id=req.asset_id) }}">
+                                {{ req.asset.name }}
+                            </a>
+                        </td>
+                        <td>{{ req.requester_name }}</td>
+                        <td>
+                            <div style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                {{ req.purpose }}
+                            </div>
+                        </td>
+                        <td>
+                            {% if req.expected_return_date %}
+                            {{ req.expected_return_date }}
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ req.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <span class="status-badge status-{{ req.status }}">
+                                {% if req.is_pending() %}
+                                <span class="badge bg-warning text-dark">待审批</span>
+                                {% elif req.is_approved() %}
+                                <span class="badge bg-success">已批准</span>
+                                {% elif req.is_rejected() %}
+                                <span class="badge bg-danger">已拒绝</span>
+                                {% elif req.is_cancelled() %}
+                                <span class="badge bg-secondary">已取消</span>
+                                {% elif req.is_completed() %}
+                                <span class="badge bg-info">已完成</span>
+                                {% else %}
+                                <span class="badge bg-secondary">{{ req.status }}</span>
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('borrow.request_detail', request_id=req.id) }}" class="btn btn-sm btn-outline-primary btn-action">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if req.is_pending() and (req.requester_id == current_user.id or current_user.is_admin()) %}
+                            <form method="POST" action="{{ url_for('borrow.cancel_request', request_id=req.id) }}" 
+                                  style="display: inline;"
+                                  onsubmit="return confirm('确定要取消此申请吗？')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger btn-action">
+                                    <i class="bi bi-x-circle"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <nav>
+            <ul class="pagination">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('borrow.list_requests', page=pagination.prev_num, status=current_status) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != pagination.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('borrow.list_requests', page=page_num, status=current_status) }}">
+                                {{ page_num }}
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('borrow.list_requests', page=pagination.next_num, status=current_status) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-file-earmark-text"></i>
+            <h5>暂无外借申请</h5>
+            <p>系统中暂无外借申请记录</p>
+            <a href="{{ url_for('borrow.create_request') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 新建申请
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

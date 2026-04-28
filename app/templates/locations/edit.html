@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}编辑位置 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}编辑位置{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('locations.list') }}">位置管理</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('locations.detail', location_id=location.id) }}">{{ location.name }}</a></li>
+        <li class="breadcrumb-item active">编辑</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pencil"></i> 编辑位置信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('locations.edit', location_id=location.id) }}">
+                    <div class="mb-3">
+                        <label class="form-label">位置名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="name" value="{{ location.name }}" required>
+                    </div>
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">楼层</label>
+                            <input type="text" class="form-control" name="floor" value="{{ location.floor or '' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">房间号</label>
+                            <input type="text" class="form-control" name="room_number" value="{{ location.room_number or '' }}">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">位置描述</label>
+                        <textarea class="form-control" name="description" rows="3">{{ location.description or '' }}</textarea>
+                    </div>
+                    
+                    <hr>
+                    <h6 class="text-muted mb-3"><i class="bi bi-map"></i> SVG平面图配置</h6>
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">SVG元素ID</label>
+                            <input type="text" class="form-control" name="svg_id" value="{{ location.svg_id or '' }}">
+                            <div class="form-text">对应SVG文件中房间元素的ID</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">受限区域</label>
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" name="is_restricted" id="is_restricted" 
+                                       {% if location.is_restricted %}checked{% endif %}>
+                                <label class="form-check-label" for="is_restricted">
+                                    标记为受限区域
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">SVG坐标X</label>
+                            <input type="number" class="form-control" name="svg_position_x" step="0.01" 
+                                   value="{{ location.svg_position_x or '' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">SVG坐标Y</label>
+                            <input type="number" class="form-control" name="svg_position_y" step="0.01" 
+                                   value="{{ location.svg_position_y or '' }}">
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> 保存修改
+                        </button>
+                        <a href="{{ url_for('locations.detail', location_id=location.id) }}" class="btn btn-outline-secondary ms-2">
+                            <i class="bi bi-x-circle"></i> 取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 当前信息
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="text-muted small">资产数量</label>
+                    <p class="mb-0">
+                        {% set asset_count = location.assets.count() %}
+                        {% if asset_count > 0 %}
+                        <span class="badge bg-primary">{{ asset_count }} 个资产</span>
+                        {% else %}
+                        <span class="text-muted">暂无资产</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">创建时间</label>
+                    <p class="mb-0">{{ location.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                </div>
+                <div>
+                    <label class="text-muted small">最后更新时间</label>
+                    <p class="mb-0">{{ location.updated_at.strftime('%Y-%m-%d %H:%M') if location.updated_at else '-' }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle"></i> 注意事项
+            </div>
+            <div class="card-body">
+                <ul class="mb-0" style="font-size: 0.9rem;">
+                    <li class="mb-2">修改受限区域状态会影响报警规则</li>
+                    <li class="mb-2">SVG ID需要与平面图文件中的元素ID一致</li>
+                    <li>坐标用于在平面图上精确定位资产标记点</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

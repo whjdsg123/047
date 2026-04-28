@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}盘点报告 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}盘点报告{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('inventory.list') }}">盘点任务</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('inventory.detail', session_id=session.id) }}">{{ session.name }}</a></li>
+        <li class="breadcrumb-item active">报告</li>
+    </ol>
+</nav>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-file-text"></i> 盘点差异报告</span>
+        <div>
+            <button class="btn btn-outline-primary" onclick="window.print()">
+                <i class="bi bi-printer"></i> 打印报告
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="text-center mb-4">
+            <h2 class="mb-3">RFID实验室资产盘点差异报告</h2>
+            <h4 class="text-muted">{{ report.session_name }}</h4>
+        </div>
+        
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <table class="table table-borderless">
+                    <tr>
+                        <td class="text-muted">盘点位置：</td>
+                        <td><strong>{{ report.location }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">开始时间：</td>
+                        <td><strong>{{ report.start_time.strftime('%Y-%m-%d %H:%M:%S') if report.start_time else '-' }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">结束时间：</td>
+                        <td><strong>{{ report.end_time.strftime('%Y-%m-%d %H:%M:%S') if report.end_time else '-' }}</strong></td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-borderless">
+                    <tr>
+                        <td class="text-muted">预期资产数量：</td>
+                        <td><strong class="text-primary">{{ report.total_expected }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">实际找到数量：</td>
+                        <td><strong class="text-success">{{ report.found }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">盘点完成率：</td>
+                        <td>
+                            <strong>
+                                {{ (report.found / report.total_expected * 100)|round(1) if report.total_expected > 0 else 0 }}%
+                            </strong>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="stat-card text-center" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                    <div class="text-white">
+                        <div class="stat-value">{{ report.found }}</div>
+                        <div class="stat-label">已找到</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card text-center" style="background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);">
+                    <div class="text-white">
+                        <div class="stat-value">{{ report.missing }}</div>
+                        <div class="stat-label">缺失</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card text-center" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    <div class="text-white">
+                        <div class="stat-value">{{ report.unexpected }}</div>
+                        <div class="stat-label">意外发现</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        {% if report.missing_assets %}
+        <div class="card mb-4 border-danger">
+            <div class="card-header bg-danger text-white">
+                <i class="bi bi-x-circle"></i> 缺失资产列表 ({{ report.missing_assets|length }})
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-danger">
+                            <tr>
+                                <th>#</th>
+                                <th>资产名称</th>
+                                <th>型号</th>
+                                <th>RFID标签ID</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for asset in report.missing_assets %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td><strong>{{ asset.asset_name }}</strong></td>
+                                <td>{{ asset.asset_model or '-' }}</td>
+                                <td><code>{{ asset.tag_id }}</code></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i> 
+                    <strong>注意：</strong> 以上资产在盘点中未被检测到，请尽快核实资产位置。
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if report.unexpected_assets %}
+        <div class="card mb-4 border-warning">
+            <div class="card-header bg-warning text-dark">
+                <i class="bi bi-exclamation-circle"></i> 意外发现资产列表 ({{ report.unexpected_assets|length }})
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-warning">
+                            <tr>
+                                <th>#</th>
+                                <th>资产名称</th>
+                                <th>型号</th>
+                                <th>RFID标签ID</th>
+                                <th>说明</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for asset in report.unexpected_assets %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td><strong>{{ asset.asset_name }}</strong></td>
+                                <td>{{ asset.asset_model or '-' }}</td>
+                                <td><code>{{ asset.tag_id }}</code></td>
+                                <td class="text-warning">不应在本位置</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> 
+                    <strong>说明：</strong> 以上资产在扫描中被检测到，但不属于本次盘点位置的预期资产，请核实资产位置是否正确。
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if report.missing_assets|length == 0 and report.unexpected_assets|length == 0 %}
+        <div class="alert alert-success text-center py-4">
+            <i class="bi bi-check-circle-fill" style="font-size: 3rem;"></i>
+            <h4 class="mt-3">盘点结果良好</h4>
+            <p class="mb-0">所有预期资产均已找到，无意外资产。</p>
+        </div>
+        {% endif %}
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-pencil"></i> 报告确认
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="text-muted">盘点人员确认：</label>
+                        <div class="border-bottom pt-2 pb-4">
+                            <small class="text-muted">（签字）</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted">日期：</label>
+                        <div class="border-bottom pt-2 pb-4">
+                            <small class="text-muted">{{ report.end_time.strftime('%Y-%m-%d') if report.end_time else '-' }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer text-center text-muted">
+        <small>本报告由RFID实验室资产盘点系统自动生成</small>
+    </div>
+</div>
+
+<div class="d-flex gap-2">
+    <a href="{{ url_for('inventory.detail', session_id=session.id) }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回详情
+    </a>
+    <a href="{{ url_for('inventory.list') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-list"></i> 返回列表
+    </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+@media print {
+    .sidebar,
+    .top-navbar,
+    .breadcrumb,
+    .card-header button,
+    .d-flex.gap-2 {
+        display: none !important;
+    }
+    
+    .main-content {
+        margin-left: 0 !important;
+    }
+    
+    .content-area {
+        padding: 0 !important;
+    }
+}
+</style>
+{% endblock %}

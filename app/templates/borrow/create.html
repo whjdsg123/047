@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}新建外借申请 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}新建外借申请{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('borrow.list_requests') }}">外借申请</a></li>
+        <li class="breadcrumb-item active">新建申请</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-plus-circle"></i> 外借申请信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('borrow.create_request') }}" id="borrowForm">
+                    <div class="mb-3">
+                        <label class="form-label">选择资产 <span class="text-danger">*</span></label>
+                        <select name="asset_id" class="form-select" id="assetSelect" required>
+                            <option value="">请选择资产</option>
+                            {% for asset in assets %}
+                            <option value="{{ asset.id }}" 
+                                    data-name="{{ asset.name }}"
+                                    data-model="{{ asset.model or '' }}"
+                                    data-location="{{ asset.location.name if asset.location else '' }}"
+                                    data-rfid="{{ asset.rfid_tag.tag_id if asset.rfid_tag else '' }}">
+                                {{ asset.name }} 
+                                {% if asset.model %}({{ asset.model }}){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">仅显示当前状态为"在库"的资产</div>
+                    </div>
+                    
+                    <div id="assetInfoCard" class="card mb-3" style="display: none;">
+                        <div class="card-body bg-light">
+                            <h6 class="text-muted mb-2">资产信息</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p class="mb-1"><strong>资产名称：</strong><span id="infoName">-</span></p>
+                                    <p class="mb-1"><strong>型号：</strong><span id="infoModel">-</span></p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="mb-1"><strong>当前位置：</strong><span id="infoLocation">-</span></p>
+                                    <p class="mb-1"><strong>RFID标签：</strong><span id="infoRfid">-</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <h6 class="text-muted mb-3"><i class="bi bi-person"></i> 申请人信息</h6>
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">申请人姓名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="requester_name" 
+                                   value="{{ current_user.username }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">所属部门</label>
+                            <input type="text" class="form-control" name="requester_department" 
+                                   placeholder="请输入所属部门">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">联系方式</label>
+                        <input type="text" class="form-control" name="requester_contact" 
+                               placeholder="请输入联系电话或邮箱">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">借出用途 <span class="text-danger">*</span></label>
+                        <textarea class="form-control" name="purpose" rows="3" 
+                                  placeholder="请详细说明借出用途..." required></textarea>
+                    </div>
+                    
+                    <hr>
+                    
+                    <h6 class="text-muted mb-3"><i class="bi bi-calendar"></i> 外借时间</h6>
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">预计借出日期</label>
+                            <input type="date" class="form-control" name="expected_borrow_date">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">预计归还日期</label>
+                            <input type="date" class="form-control" name="expected_return_date">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">目标使用位置</label>
+                        <select name="to_location_id" class="form-select">
+                            <option value="">请选择目标位置（可选）</option>
+                            {% for location in locations %}
+                            <option value="{{ location.id }}">
+                                {{ location.name }} ({{ location.floor }} - {{ location.room_number }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">资产借出后将移动到此位置</div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle"></i> 申请流程说明</h6>
+                        <ol class="mb-0" style="font-size: 0.9rem;">
+                            <li class="mb-1">提交申请后，状态为"待审批"</li>
+                            <li class="mb-1">管理员审批通过后，资产状态更新为"借出"</li>
+                            <li class="mb-1">如申请被拒绝，可查看审批意见</li>
+                            <li>待审批状态的申请可取消</li>
+                        </ol>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send"></i> 提交申请
+                        </button>
+                        <a href="{{ url_for('borrow.list_requests') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> 取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle"></i> 注意事项
+            </div>
+            <div class="card-body">
+                <ul class="mb-0" style="font-size: 0.9rem;">
+                    <li class="mb-2">请选择正确的资产进行申请</li>
+                    <li class="mb-2">详细填写借出用途，以便审批</li>
+                    <li class="mb-2">受限区域的资产需特别说明用途</li>
+                    <li class="mb-2">请按时归还资产，避免逾期</li>
+                    <li>如有疑问，请联系管理员</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> 申请状态说明
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <span class="badge bg-warning text-dark">待审批</span>
+                    <p class="text-muted small mb-0 mt-1">申请已提交，等待管理员审批</p>
+                </div>
+                <div class="mb-3">
+                    <span class="badge bg-success">已批准</span>
+                    <p class="text-muted small mb-0 mt-1">申请已通过，资产状态更新为借出</p>
+                </div>
+                <div class="mb-3">
+                    <span class="badge bg-danger">已拒绝</span>
+                    <p class="text-muted small mb-0 mt-1">申请被拒绝，请查看审批意见</p>
+                </div>
+                <div class="mb-0">
+                    <span class="badge bg-secondary">已取消</span>
+                    <p class="text-muted small mb-0 mt-1">申请人已取消申请</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('assetSelect').addEventListener('change', function() {
+    const selectedOption = this.options[this.selectedIndex];
+    const infoCard = document.getElementById('assetInfoCard');
+    
+    if (selectedOption.value) {
+        document.getElementById('infoName').textContent = selectedOption.dataset.name || '-';
+        document.getElementById('infoModel').textContent = selectedOption.dataset.model || '-';
+        document.getElementById('infoLocation').textContent = selectedOption.dataset.location || '-';
+        document.getElementById('infoRfid').textContent = selectedOption.dataset.rfid || '未绑定';
+        infoCard.style.display = 'block';
+    } else {
+        infoCard.style.display = 'none';
+    }
+});
+
+const today = new Date().toISOString().split('T')[0];
+document.querySelector('input[name="expected_borrow_date"]').min = today;
+document.querySelector('input[name="expected_return_date"]').min = today;
+
+document.querySelector('input[name="expected_borrow_date"]').addEventListener('change', function() {
+    const returnDateInput = document.querySelector('input[name="expected_return_date"]');
+    if (this.value) {
+        returnDateInput.min = this.value;
+    }
+});
+</script>
+{% endblock %}

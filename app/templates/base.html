@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}RFID实验室资产盘点系统{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-width: 250px;
+        }
+        
+        body {
+            min-height: 100vh;
+            background-color: #f8f9fa;
+        }
+        
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: linear-gradient(180deg, #2c3e50 0%, #1a252f 100%);
+            color: white;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+        
+        .sidebar-brand {
+            padding: 20px 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .sidebar-brand h5 {
+            margin: 0;
+            font-weight: 600;
+        }
+        
+        .sidebar-menu {
+            padding: 15px 0;
+        }
+        
+        .sidebar-menu .nav-link {
+            color: rgba(255,255,255,0.7);
+            padding: 12px 20px;
+            border-left: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .sidebar-menu .nav-link:hover,
+        .sidebar-menu .nav-link.active {
+            color: white;
+            background-color: rgba(255,255,255,0.1);
+            border-left-color: #17a2b8;
+        }
+        
+        .sidebar-menu .nav-link i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        .main-content {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+        }
+        
+        .top-navbar {
+            background: white;
+            border-bottom: 1px solid #e9ecef;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .page-title {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .user-dropdown {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+        
+        .content-area {
+            padding: 20px;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #e9ecef;
+            font-weight: 600;
+            padding: 15px 20px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .stat-card .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        
+        .stat-card .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 10px 0 5px;
+        }
+        
+        .stat-card .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        
+        .btn-action {
+            margin-left: 5px;
+        }
+        
+        .table-responsive {
+            margin-top: 15px;
+        }
+        
+        .table thead th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .status-in_stock {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status-borrowed {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-maintenance {
+            background-color: #cce5ff;
+            color: #004085;
+        }
+        
+        .status-retired {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status-found {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status-missing {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status-unexpected {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-pending {
+            background-color: #e2e3e5;
+            color: #383d41;
+        }
+        
+        .status-in_progress {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .status-completed {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status-active {
+            background-color: #cce5ff;
+            color: #004085;
+        }
+        
+        .status-returned {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status-approved {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status-rejected {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status-cancelled {
+            background-color: #e2e3e5;
+            color: #383d41;
+        }
+        
+        .pagination {
+            margin-top: 20px;
+            justify-content: center;
+        }
+        
+        .alert {
+            border: none;
+            border-radius: 8px;
+        }
+        
+        .form-label {
+            font-weight: 500;
+            color: #2c3e50;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 8px;
+            padding: 10px 15px;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #80bdff;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 500;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #5a6fd6 0%, #6a4190 100%);
+        }
+        
+        .btn-outline-primary {
+            border-radius: 8px;
+            padding: 10px 20px;
+        }
+        
+        .breadcrumb {
+            background: transparent;
+            padding: 0;
+            margin-bottom: 20px;
+        }
+        
+        .breadcrumb-item a {
+            color: #6c757d;
+            text-decoration: none;
+        }
+        
+        .breadcrumb-item a:hover {
+            color: #007bff;
+        }
+        
+        .breadcrumb-item.active {
+            color: #2c3e50;
+            font-weight: 500;
+        }
+        
+        .scan-area {
+            border: 2px dashed #ced4da;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9fa;
+        }
+        
+        .scan-area.scanning {
+            border-color: #17a2b8;
+            background: rgba(23, 162, 184, 0.05);
+        }
+        
+        .scan-icon {
+            font-size: 48px;
+            color: #6c757d;
+            margin-bottom: 15px;
+        }
+        
+        .scanning .scan-icon {
+            color: #17a2b8;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .tag-chip {
+            display: inline-block;
+            background: #e9ecef;
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin: 5px;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+        
+        .tag-chip.found {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .tag-chip.missing {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .map-container {
+            width: 100%;
+            height: 500px;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f8f9fa;
+        }
+        
+        .map-container svg {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .location-room {
+            fill: #e9ecef;
+            stroke: #adb5bd;
+            stroke-width: 2;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .location-room:hover {
+            fill: #dee2e6;
+        }
+        
+        .location-room.restricted {
+            fill: #fff3cd;
+            stroke: #ffc107;
+        }
+        
+        .location-room.restricted:hover {
+            fill: #ffeaa7;
+        }
+        
+        .asset-marker {
+            cursor: pointer;
+        }
+        
+        .asset-tooltip {
+            position: absolute;
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+            display: none;
+        }
+        
+        .nav-section {
+            padding: 10px 20px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.5);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        
+        .dropdown-menu {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        .dropdown-item {
+            padding: 10px 20px;
+        }
+        
+        .dropdown-item i {
+            margin-right: 10px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+        
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        
+        .empty-state h5 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #e9ecef;
+        }
+        
+        .timeline-item {
+            position: relative;
+            padding-bottom: 20px;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -26px;
+            top: 5px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #17a2b8;
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px #e9ecef;
+        }
+        
+        .timeline-time {
+            font-size: 0.85rem;
+            color: #6c757d;
+            margin-bottom: 5px;
+        }
+        
+        .timeline-content {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <h5><i class="bi bi-radioactive"></i> RFID资产系统</h5>
+        </div>
+        
+        <div class="sidebar-menu">
+            <a class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}" href="{{ url_for('main.index') }}">
+                <i class="bi bi-speedometer2"></i> 仪表盘
+            </a>
+            
+            <div class="nav-section">资产管理</div>
+            
+            <a class="nav-link {% if 'assets' in request.endpoint %}active{% endif %}" href="{{ url_for('assets.list') }}">
+                <i class="bi bi-box-seam"></i> 资产列表
+            </a>
+            
+            <a class="nav-link {% if 'borrow' in request.endpoint %}active{% endif %}" href="{{ url_for('borrow.list_requests') }}">
+                <i class="bi bi-file-earmark-text"></i> 外借申请
+            </a>
+            
+            <a class="nav-link {% if 'inventory' in request.endpoint %}active{% endif %}" href="{{ url_for('inventory.list') }}">
+                <i class="bi bi-clipboard-check"></i> 资产盘点
+            </a>
+            
+            <a class="nav-link {% if 'locations' in request.endpoint %}active{% endif %}" href="{{ url_for('locations.list') }}">
+                <i class="bi bi-geo-alt"></i> 位置管理
+            </a>
+            
+            <a class="nav-link {% if request.endpoint == 'locations.map' %}active{% endif %}" href="{{ url_for('locations.map') }}">
+                <i class="bi bi-map"></i> 楼层平面图
+            </a>
+            
+            <div class="nav-section">日志与报警</div>
+            
+            <a class="nav-link {% if request.endpoint == 'logs.list' %}active{% endif %}" href="{{ url_for('logs.list') }}">
+                <i class="bi bi-journal-text"></i> 生命周期日志
+            </a>
+            
+            <a class="nav-link {% if request.endpoint == 'logs.borrow_logs' %}active{% endif %}" href="{{ url_for('logs.borrow_logs') }}">
+                <i class="bi bi-arrow-left-right"></i> 外借记录
+            </a>
+            
+            <a class="nav-link {% if request.endpoint == 'logs.alerts' %}active{% endif %}" href="{{ url_for('logs.alerts') }}">
+                <i class="bi bi-bell"></i> 报警记录
+                {% set unread_alerts = current_app.config.get('UNREAD_ALERTS_COUNT', 0) %}
+                {% if unread_alerts > 0 %}
+                <span class="badge bg-danger float-end">{{ unread_alerts }}</span>
+                {% endif %}
+            </a>
+            
+            {% if current_user.is_admin() %}
+            <div class="nav-section">系统管理</div>
+            
+            <a class="nav-link {% if request.endpoint == 'auth.register' %}active{% endif %}" href="{{ url_for('auth.register') }}">
+                <i class="bi bi-person-plus"></i> 用户管理
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="main-content">
+        <div class="top-navbar">
+            <h1 class="page-title">{% block page_title %}仪表盘{% endblock %}</h1>
+            
+            <div class="user-dropdown">
+                <div class="user-avatar">
+                    {{ current_user.username[0].upper() }}
+                </div>
+                <div class="dropdown">
+                    <button class="btn btn-link dropdown-toggle text-decoration-none text-dark" type="button" data-bs-toggle="dropdown">
+                        {{ current_user.username }}
+                        <span class="badge bg-secondary ms-2">{{ current_user.role }}</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                <i class="bi bi-box-arrow-right"></i> 退出登录
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content-area">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

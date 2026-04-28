@@ -230,6 +230,21 @@
             color: #155724;
         }
         
+        .status-approved {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status-rejected {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status-cancelled {
+            background-color: #e2e3e5;
+            color: #383d41;
+        }
+        
         .pagination {
             margin-top: 20px;
             justify-content: center;
@@ -493,6 +508,10 @@
             
             <a class="nav-link {% if 'assets' in request.endpoint %}active{% endif %}" href="{{ url_for('assets.list') }}">
                 <i class="bi bi-box-seam"></i> 资产列表
+            </a>
+            
+            <a class="nav-link {% if 'borrow' in request.endpoint %}active{% endif %}" href="{{ url_for('borrow.list_requests') }}">
+                <i class="bi bi-file-earmark-text"></i> 外借申请
             </a>
             
             <a class="nav-link {% if 'inventory' in request.endpoint %}active{% endif %}" href="{{ url_for('inventory.list') }}">

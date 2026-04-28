@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+
+{% block title %}外借申请详情 - RFID实验室资产盘点系统{% endblock %}
+
+{% block page_title %}外借申请详情{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('borrow.list_requests') }}">外借申请</a></li>
+        <li class="breadcrumb-item active">申请 #{{ borrow_request.id }}</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-file-earmark-text"></i> 申请详情</span>
+                <span>
+                    {% if borrow_request.is_pending() %}
+                    <span class="badge bg-warning text-dark">
+                        <i class="bi bi-hourglass-split"></i> 待审批
+                    </span>
+                    {% elif borrow_request.is_approved() %}
+                    <span class="badge bg-success">
+                        <i class="bi bi-check-circle"></i> 已批准
+                    </span>
+                    {% elif borrow_request.is_rejected() %}
+                    <span class="badge bg-danger">
+                        <i class="bi bi-x-circle"></i> 已拒绝
+                    </span>
+                    {% elif borrow_request.is_cancelled() %}
+                    <span class="badge bg-secondary">
+                        <i class="bi bi-ban"></i> 已取消
+                    </span>
+                    {% endif %}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">申请编号</p>
+                        <p class="mb-0"><strong>#{{ borrow_request.id }}</strong></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">申请时间</p>
+                        <p class="mb-0">{{ borrow_request.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <h6 class="text-muted mb-3"><i class="bi bi-box-seam"></i> 资产信息</h6>
+                <div class="card bg-light mb-4">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="text-muted small mb-1">资产名称</p>
+                                <p class="mb-0">
+                                    <strong>
+                                        <a href="{{ url_for('assets.detail', asset_id=borrow_request.asset.id) }}">
+                                            {{ borrow_request.asset.name }}
+                                        </a>
+                                    </strong>
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="text-muted small mb-1">型号</p>
+                                <p class="mb-0">{{ borrow_request.asset.model or '无' }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="text-muted small mb-1">当前位置</p>
+                                <p class="mb-0">
+                                    {% if borrow_request.asset.location %}
+                                    <a href="{{ url_for('locations.detail', location_id=borrow_request.asset.location.id) }}">
+                                        {{ borrow_request.asset.location.name }}
+                                    </a>
+                                    {% else %}
+                                    未分配
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="text-muted small mb-1">RFID标签</p>
+                                <p class="mb-0">
+                                    {% if borrow_request.asset.rfid_tag %}
+                                    <span class="badge bg-secondary">{{ borrow_request.asset.rfid_tag.tag_id }}</span>
+                                    {% else %}
+                                    <span class="text-muted">未绑定</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <h6 class="text-muted mb-3"><i class="bi bi-person"></i> 申请人信息</h6>
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">申请人姓名</p>
+                        <p class="mb-0"><strong>{{ borrow_request.requester_name }}</strong></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">所属部门</p>
+                        <p class="mb-0">{{ borrow_request.requester_department or '未填写' }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">联系方式</p>
+                        <p class="mb-0">{{ borrow_request.requester_contact or '未填写' }}</p>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <h6 class="text-muted mb-3"><i class="bi bi-question-circle"></i> 借出用途</h6>
+                <div class="card bg-light mb-4">
+                    <div class="card-body">
+                        <p class="mb-0">{{ borrow_request.purpose }}</p>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <h6 class="text-muted mb-3"><i class="bi bi-calendar"></i> 外借时间</h6>
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">预计借出日期</p>
+                        <p class="mb-0">{{ borrow_request.expected_borrow_date or '未指定' }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">预计归还日期</p>
+                        <p class="mb-0">{{ borrow_request.expected_return_date or '未指定' }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">目标使用位置</p>
+                        <p class="mb-0">
+                            {% if borrow_request.to_location %}
+                            <a href="{{ url_for('locations.detail', location_id=borrow_request.to_location.id) }}">
+                                {{ borrow_request.to_location.name }}
+                            </a>
+                            {% else %}
+                            未指定
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                
+                {% if borrow_request.approver_id or borrow_request.approval_comments %}
+                <hr>
+                
+                <h6 class="text-muted mb-3"><i class="bi bi-clipboard-check"></i> 审批信息</h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">审批人</p>
+                        <p class="mb-0">
+                            {% if borrow_request.approver %}
+                            {{ borrow_request.approver.username }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">审批时间</p>
+                        <p class="mb-0">
+                            {% if borrow_request.approved_at %}
+                            {{ borrow_request.approved_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                            {% elif borrow_request.rejected_at %}
+                            {{ borrow_request.rejected_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% if borrow_request.approval_comments %}
+                    <div class="col-md-12 mt-2">
+                        <p class="text-muted small mb-1">审批意见</p>
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <p class="mb-0">{{ borrow_request.approval_comments }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer">
+                <div class="d-flex gap-2">
+                    {% if borrow_request.is_pending() %}
+                        {% if current_user.is_admin() %}
+                        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#approveModal">
+                            <i class="bi bi-check-circle"></i> 批准
+                        </button>
+                        <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal">
+                            <i class="bi bi-x-circle"></i> 拒绝
+                        </button>
+                        {% endif %}
+                        
+                        {% if borrow_request.requester_id == current_user.id or current_user.is_admin() %}
+                        <form method="POST" action="{{ url_for('borrow.cancel_request', request_id=borrow_request.id) }}"
+                              onsubmit="return confirm('确定要取消此申请吗？')">
+                            <button type="submit" class="btn btn-outline-secondary">
+                                <i class="bi bi-ban"></i> 取消申请
+                            </button>
+                        </form>
+                        {% endif %}
+                    {% endif %}
+                    
+                    <a href="{{ url_for('borrow.list_requests') }}" class="btn btn-outline-secondary ms-auto">
+                        <i class="bi bi-arrow-left"></i> 返回列表
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 操作提示
+            </div>
+            <div class="card-body">
+                {% if borrow_request.is_pending() %}
+                    {% if current_user.is_admin() %}
+                    <div class="alert alert-info">
+                        <h6 class="mb-2"><i class="bi bi-clipboard-check"></i> 审批流程</h6>
+                        <p class="mb-0 small">
+                            作为管理员，您可以批准或拒绝此外借申请。
+                            批准后，资产状态将更新为"借出"，并记录到外借记录中。
+                        </p>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-warning">
+                        <h6 class="mb-2"><i class="bi bi-hourglass-split"></i> 等待审批</h6>
+                        <p class="mb-0 small">
+                            您的申请正在等待管理员审批。
+                            您可以在审批前取消此申请。
+                        </p>
+                    </div>
+                    {% endif %}
+                {% elif borrow_request.is_approved() %}
+                <div class="alert alert-success">
+                    <h6 class="mb-2"><i class="bi bi-check-circle"></i> 已批准</h6>
+                    <p class="mb-0 small">
+                        此申请已被批准，资产已借出。
+                        请按时归还资产。
+                    </p>
+                </div>
+                {% elif borrow_request.is_rejected() %}
+                <div class="alert alert-danger">
+                    <h6 class="mb-2"><i class="bi bi-x-circle"></i> 已拒绝</h6>
+                    <p class="mb-0 small">
+                        此申请已被拒绝。
+                        请查看审批意见了解详情。
+                    </p>
+                </div>
+                {% elif borrow_request.is_cancelled() %}
+                <div class="alert alert-secondary">
+                    <h6 class="mb-2"><i class="bi bi-ban"></i> 已取消</h6>
+                    <p class="mb-0 small">
+                        此申请已被申请人取消。
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        {% if borrow_request.asset and borrow_request.asset.location and borrow_request.asset.location.is_restricted %}
+        <div class="card mt-4">
+            <div class="card-header bg-warning text-dark">
+                <i class="bi bi-exclamation-triangle"></i> 受限区域资产
+            </div>
+            <div class="card-body">
+                <p class="mb-0 small">
+                    此资产位于受限区域
+                    <strong>{{ borrow_request.asset.location.name }}</strong>。
+                    此类资产的外借需要特别审批，审批时请仔细核实借出用途。
+                </p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if borrow_request.is_pending() and current_user.is_admin() %}
+<div class="modal fade" id="approveModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('borrow.approve_request', request_id=borrow_request.id) }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-check-circle text-success"></i> 批准外借申请
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>确定要批准此外借申请吗？</p>
+                    <p class="text-muted small mb-3">
+                        批准后：<br>
+                        1. 资产状态将更新为"借出"<br>
+                        2. 创建外借记录<br>
+                        3. 发送通知邮件给申请人
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label">审批意见（可选）</label>
+                        <textarea class="form-control" name="approval_comments" rows="3" 
+                                  placeholder="请输入审批意见..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-circle"></i> 确认批准
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="rejectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('borrow.reject_request', request_id=borrow_request.id) }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-x-circle text-danger"></i> 拒绝外借申请
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>确定要拒绝此外借申请吗？</p>
+                    <div class="mb-3">
+                        <label class="form-label">拒绝原因 <span class="text-danger">*</span></label>
+                        <textarea class="form-control" name="approval_comments" rows="3" 
+                                  placeholder="请输入拒绝原因..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-x-circle"></i> 确认拒绝
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -43,6 +43,9 @@ def create_app(config_name='default'):
     from app.routes.api import api as api_blueprint
     app.register_blueprint(api_blueprint, url_prefix='/api')
     
+    from app.routes.borrow import borrow as borrow_blueprint
+    app.register_blueprint(borrow_blueprint)
+    
     return app
 
 from app import models
